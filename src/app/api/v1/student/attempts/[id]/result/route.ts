@@ -14,6 +14,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
             questions: {
               include: {
                 options: true,
+                passage: true,
               },
               orderBy: { orderIndex: "asc" },
             },
@@ -67,6 +68,15 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
             questionImage: q.questionImage,
             points: q.points,
             explanation: q.explanation,
+            passageId: q.passageId || null,
+            passage: q.passage
+              ? {
+                  id: q.passage.id,
+                  title: q.passage.title,
+                  content: q.passage.content,
+                  image: q.passage.image,
+                }
+              : null,
             options: q.options.map((o) => ({
               id: o.id,
               key: o.optionKey,

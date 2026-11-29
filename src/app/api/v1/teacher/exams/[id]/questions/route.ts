@@ -14,7 +14,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
     const { id: examId } = params;
     const body = await req.json();
-    const { type, questionText, points, explanation, options, questionImage, insertAfterOrderIndex } = body;
+    const { type, questionText, points, explanation, options, questionImage, insertAfterOrderIndex, passageId } = body;
 
     if (!type || !questionText) {
       return NextResponse.json(
@@ -43,6 +43,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const question = await prisma.question.create({
       data: {
         examId,
+        passageId: passageId || null,
         type,
         questionText,
         questionImage: questionImage || null,

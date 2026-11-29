@@ -17,7 +17,7 @@ export async function PATCH(
 
     const { questionId } = params;
     const body = await req.json();
-    const { type, questionText, points, explanation, options, questionImage } = body;
+    const { type, questionText, points, explanation, options, questionImage, passageId } = body;
 
     const updateData: any = {};
     if (type) updateData.type = type;
@@ -25,6 +25,7 @@ export async function PATCH(
     if (points !== undefined) updateData.points = parseFloat(points);
     if (explanation !== undefined) updateData.explanation = explanation || null;
     if (questionImage !== undefined) updateData.questionImage = questionImage || null;
+    if (passageId !== undefined) updateData.passageId = passageId || null;
 
     const question = await prisma.question.update({
       where: { id: questionId },

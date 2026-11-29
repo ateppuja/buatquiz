@@ -172,6 +172,7 @@ model Exam {
   updatedAt        DateTime  @updatedAt
 
   examClasses ExamClass[]
+  passages    QuestionPassage[]
   questions   Question[]
   attempts    ExamAttempt[]
   examResults ExamResult[]
@@ -181,6 +182,23 @@ model Exam {
   @@index([examCode])
   @@index([status])
   @@map("exams")
+}
+
+model QuestionPassage {
+  id         String   @id @default(uuid())
+  examId     String
+  exam       Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  title      String?  // Optional heading e.g. "Teks Bacaan 1" or "Wacana A"
+  content    String   // Main reading passage / stimulus text
+  image      String?  // Optional image/diagram accompanying the passage
+  orderIndex Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  questions Question[]
+
+  @@index([examId])
+  @@map("question_passages")
 }
 
 model ExamClass {
@@ -195,23 +213,26 @@ model ExamClass {
 }
 
 model Question {
-  id            String   @id @default(uuid())
+  id            String           @id @default(uuid())
   examId        String
-  exam          Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
-  type          String   // MULTIPLE_CHOICE, TRUE_FALSE, ESSAY
+  exam          Exam             @relation(fields: [examId], references: [id], onDelete: Cascade)
+  passageId     String?
+  passage       QuestionPassage? @relation(fields: [passageId], references: [id], onDelete: SetNull)
+  type          String           // MULTIPLE_CHOICE, TRUE_FALSE, ESSAY
   questionText  String
   questionImage String?
-  points        Float    @default(5.0)
+  points        Float            @default(5.0)
   explanation   String?
-  orderIndex    Int      @default(0)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  orderIndex    Int              @default(0)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 
   options              QuestionOption[]
   answers              Answer[]
   attemptQuestionOrder AttemptQuestionOrder[]
 
   @@index([examId])
+  @@index([passageId])
   @@map("questions")
 }
 

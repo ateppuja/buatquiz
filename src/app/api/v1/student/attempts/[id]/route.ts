@@ -22,6 +22,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
             question: {
               include: {
                 options: true,
+                passage: true,
               },
             },
           },
@@ -127,6 +128,15 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
         questionText: q.questionText,
         questionImage: q.questionImage,
         points: q.points,
+        passageId: q.passageId || null,
+        passage: q.passage
+          ? {
+              id: q.passage.id,
+              title: q.passage.title,
+              content: q.passage.content,
+              image: q.passage.image,
+            }
+          : null,
         options: options.map((o, optIdx) => ({
           id: o.id,
           key: String.fromCharCode(65 + optIdx), // normalized A, B, C, D

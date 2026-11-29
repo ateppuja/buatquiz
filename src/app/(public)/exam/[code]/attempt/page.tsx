@@ -28,6 +28,7 @@ import {
   Check,
   X,
   Flag,
+  BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -49,6 +50,13 @@ interface Question {
   questionText: string;
   questionImage?: string | null;
   points: number;
+  passageId?: string | null;
+  passage?: {
+    id: string;
+    title?: string | null;
+    content: string;
+    image?: string | null;
+  } | null;
   options: Option[];
 }
 
@@ -765,6 +773,28 @@ export default function ExamAttemptPage() {
                       </span>
                     </div>
                   </div>
+
+                  {/* Shared Reading Passage / Teks Bacaan Bersama */}
+                  {currentQ.passage && (
+                    <div className="mb-6 rounded-2xl border-2 border-sky-200 bg-sky-50/70 p-4 sm:p-5 shadow-xs space-y-2.5">
+                      <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-sky-800">
+                        <BookOpen className="h-4 w-4 text-sky-600 shrink-0" />
+                        <span>{currentQ.passage.title || "Teks Bacaan / Wacana"}</span>
+                      </div>
+                      <div className="max-h-64 overflow-y-auto pr-2 text-sm sm:text-base text-slate-800 leading-relaxed whitespace-pre-line font-medium bg-white/80 rounded-xl p-3.5 border border-sky-100">
+                        <MathRenderer content={currentQ.passage.content} />
+                      </div>
+                      {currentQ.passage.image && (
+                        <div className="max-w-md mx-auto rounded-xl overflow-hidden border border-sky-200 bg-white p-1.5">
+                          <img
+                            src={currentQ.passage.image}
+                            alt="Gambar Teks Bacaan"
+                            className="w-full h-auto object-contain max-h-60 rounded-lg"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Question Text Prompt */}
                   <div className="text-base sm:text-lg md:text-xl font-bold text-slate-800 mb-6 leading-relaxed whitespace-pre-line">

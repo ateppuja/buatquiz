@@ -252,6 +252,23 @@ export default function ExamResultPage() {
                     </div>
                   </div>
 
+                  {q.passage && (
+                    <div className="mb-4 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 space-y-2">
+                      <div className="flex items-center gap-1.5 text-xs font-black text-sky-800 uppercase tracking-wider">
+                        <BookOpen className="h-3.5 w-3.5 text-sky-600" />
+                        <span>{q.passage.title || "Teks Bacaan"}</span>
+                      </div>
+                      <div className="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line font-medium bg-white/80 rounded-xl p-3 border border-sky-100">
+                        <MathRenderer content={q.passage.content} />
+                      </div>
+                      {q.passage.image && (
+                        <div className="max-w-sm rounded-xl overflow-hidden border border-sky-200 bg-white">
+                          <img src={q.passage.image} alt="Gambar Bacaan" className="max-h-52 w-auto object-contain" />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="text-sm font-bold text-slate-800 mb-4 whitespace-pre-line leading-relaxed">
                     <MathRenderer content={q.questionText} />
                   </div>

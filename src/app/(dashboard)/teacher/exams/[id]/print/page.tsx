@@ -97,6 +97,44 @@ export default function PrintExamPage() {
   const totalPoints = (exam.questions || []).reduce((acc: number, q: any) => acc + (parseFloat(q.points) || 0), 0);
   const schoolName = exam.school?.name || "WhiteBee School of Life";
 
+  const renderPassageBlock = (list: any[], idx: number, baseNumber: number) => {
+    const q = list[idx];
+    if (!q?.passage) return null;
+    const prevQ = idx > 0 ? list[idx - 1] : null;
+    if (prevQ?.passageId === q.passageId) return null;
+
+    // Find range of consecutive questions sharing this passage
+    let endIdx = idx;
+    while (endIdx + 1 < list.length && list[endIdx + 1].passageId === q.passageId) {
+      endIdx++;
+    }
+    const startNum = baseNumber + idx;
+    const endNum = baseNumber + endIdx;
+    const rangeLabel = startNum === endNum ? `Soal Nomor ${startNum}` : `Soal Nomor ${startNum} - ${endNum}`;
+
+    return (
+      <div className="mb-2.5 p-2.5 border border-black bg-slate-50/70 print:bg-transparent rounded break-inside-avoid space-y-1.5">
+        <div className="font-bold text-[11px] uppercase tracking-wide border-b border-dotted border-black pb-1">
+          {q.passage.title || `Bacalah teks berikut untuk menjawab ${rangeLabel}!`}
+          {q.passage.title && <span className="font-normal italic ml-1.5">({rangeLabel})</span>}
+        </div>
+        <div className="text-justify whitespace-pre-line leading-snug">
+          <MathRenderer content={q.passage.content} />
+        </div>
+        {q.passage.image && (
+          <div className="my-1 max-w-full">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={q.passage.image}
+              alt={`Gambar Teks ${rangeLabel}`}
+              className="max-h-44 max-w-full rounded border border-slate-300 object-contain print:border-black"
+            />
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-slate-100 py-6 px-3 sm:px-6 print:bg-white print:p-0">
       {/* 🎛️ FLOATING CONTROL TOOLBAR (Hidden when printing) */}
@@ -469,7 +507,9 @@ export default function PrintExamPage() {
                 {mcqQuestions.map((q: any, idx: number) => {
                   const qNumber = idx + 1;
                   return (
-                    <div key={q.id} className="break-inside-avoid space-y-1.5 pt-1">
+                    <div key={q.id} className="space-y-1.5 pt-1">
+                      {renderPassageBlock(mcqQuestions, idx, 1)}
+                      <div className="break-inside-avoid space-y-1.5">
                       {/* Question Prompt */}
                       <div className="flex items-start gap-1.5">
                         <span className="font-bold shrink-0">{qNumber}.</span>
@@ -537,6 +577,7 @@ export default function PrintExamPage() {
                           <strong>Pembahasan:</strong> <MathRenderer content={q.explanation} />
                         </div>
                       )}
+                      </div>
                     </div>
                   );
                 })}
@@ -561,7 +602,9 @@ export default function PrintExamPage() {
                   const correctText = correctOpt?.optionText || correctOpt?.text || correctOpt?.key || "-";
 
                   return (
-                    <div key={q.id} className="break-inside-avoid space-y-1 pt-1">
+                    <div key={q.id} className="space-y-1 pt-1">
+                      {renderPassageBlock(tfQuestions, idx, mcqQuestions.length + 1)}
+                      <div className="break-inside-avoid space-y-1">
                       <div className="flex items-start gap-1.5">
                         <span className="font-bold shrink-0">{qNumber}.</span>
                         <div className="flex-1 space-y-1">
@@ -601,6 +644,7 @@ export default function PrintExamPage() {
                           )}
                         </div>
                       </div>
+                      </div>
                     </div>
                   );
                 })}
@@ -622,7 +666,9 @@ export default function PrintExamPage() {
                 {essayQuestions.map((q: any, idx: number) => {
                   const qNumber = mcqQuestions.length + tfQuestions.length + idx + 1;
                   return (
-                    <div key={q.id} className="break-inside-avoid space-y-1.5 pt-1">
+                    <div key={q.id} className="space-y-1.5 pt-1">
+                      {renderPassageBlock(essayQuestions, idx, mcqQuestions.length + tfQuestions.length + 1)}
+                      <div className="break-inside-avoid space-y-1.5">
                       <div className="flex items-start gap-1.5">
                         <span className="font-bold shrink-0">{qNumber}.</span>
                         <div className="flex-1 space-y-1">
@@ -666,6 +712,7 @@ export default function PrintExamPage() {
                           </div>
                         )
                       )}
+                      </div>
                     </div>
                   );
                 })}

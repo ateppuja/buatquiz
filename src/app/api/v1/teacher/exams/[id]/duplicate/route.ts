@@ -21,11 +21,14 @@ export async function POST(
 
     const { id } = params;
 
-    // Fetch original exam with all questions, options, and assigned classes
+    // Fetch original exam with all passages, questions, options, and assigned classes
     const originalExam = await prisma.exam.findUnique({
       where: { id },
       include: {
         examClasses: true,
+        passages: {
+          orderBy: { orderIndex: "asc" },
+        },
         questions: {
           include: {
             options: {
@@ -98,12 +101,30 @@ export async function POST(
       }
     }
 
+    // Clone all passages and map old passage IDs to new passage IDs
+    const passageIdMap = new Map<string, string>();
+    if (originalExam.passages && originalExam.passages.length > 0) {
+      for (const p of originalExam.passages) {
+        const clonedP = await prisma.questionPassage.create({
+          data: {
+            examId: clonedExam.id,
+            title: p.title,
+            content: p.content,
+            image: p.image,
+            orderIndex: p.orderIndex,
+          },
+        });
+        passageIdMap.set(p.id, clonedP.id);
+      }
+    }
+
     // Clone all questions and their options
     if (originalExam.questions && originalExam.questions.length > 0) {
       for (const q of originalExam.questions) {
         const clonedQ = await prisma.question.create({
           data: {
             examId: clonedExam.id,
+            passageId: q.passageId ? (passageIdMap.get(q.passageId) || null) : null,
             type: q.type,
             questionText: q.questionText,
             questionImage: q.questionImage,

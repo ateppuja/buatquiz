@@ -26,6 +26,8 @@ import {
   FileText,
   Image as ImageIcon,
   Upload,
+  BookOpen,
+  Edit2,
 } from "lucide-react";
 import { formatDateTimeLocal, parseDateInput, cn, compressAndReadFileAsDataUrl } from "@/lib/utils";
 import { parseQuestionsFromRawText, beautifyQuestionText } from "@/lib/text-parser";
@@ -52,6 +54,16 @@ export default function EditExamPage() {
   const [resultVisibility, setResultVisibility] = useState("MANUAL");
   const [pointWeightMode, setPointWeightMode] = useState<"AUTO_100" | "CUSTOM">("AUTO_100");
   const [questions, setQuestions] = useState<any[]>([]);
+  const [passages, setPassages] = useState<any[]>([]);
+
+  // Passage (Teks Bacaan Bersama) Modal states
+  const [showPassageModal, setShowPassageModal] = useState(false);
+  const [editingPassage, setEditingPassage] = useState<any>(null);
+  const [passageTitle, setPassageTitle] = useState("");
+  const [passageContent, setPassageContent] = useState("");
+  const [passageImage, setPassageImage] = useState<string | null>(null);
+  const [isSavingPassage, setIsSavingPassage] = useState(false);
+  const [linkTargetQuestionIdx, setLinkTargetQuestionIdx] = useState<number | null>(null);
 
   // Smart Text Import Modal states
   const [showTextImportModal, setShowTextImportModal] = useState(false);
@@ -346,6 +358,7 @@ Jawaban: B`,
         })),
       }));
       setQuestions(normalizedQ);
+      setPassages(data.data.passages || []);
 
       // Detect point weight mode
       const totalPts = normalizedQ.reduce((acc: number, q: any) => acc + (parseFloat(q.points) || 0), 0);
@@ -502,6 +515,7 @@ Jawaban: B`,
             body: JSON.stringify({
               questionText: q.questionText,
               questionImage: q.questionImage || null,
+              passageId: q.passageId || null,
               points: parseFloat(q.points) || 1,
               options: q.options?.map((o: any, oIdx: number) => ({
                 key: o.key || o.optionKey || String.fromCharCode(65 + oIdx),
@@ -618,6 +632,92 @@ Jawaban: B`,
       }
     } catch {
       toast.error("Gagal menghapus soal.");
+    }
+  };
+
+  // Passage (Teks Bacaan Bersama) Handlers
+  const openCreatePassageModal = (targetQuestionIdx: number | null = null) => {
+    setEditingPassage(null);
+    setPassageTitle("");
+    setPassageContent("");
+    setPassageImage(null);
+    setLinkTargetQuestionIdx(targetQuestionIdx);
+    setShowPassageModal(true);
+  };
+
+  const openEditPassageModal = (p: any) => {
+    setEditingPassage(p);
+    setPassageTitle(p.title || "");
+    setPassageContent(p.content || "");
+    setPassageImage(p.image || null);
+    setLinkTargetQuestionIdx(null);
+    setShowPassageModal(true);
+  };
+
+  const handleSavePassage = async () => {
+    if (!passageContent.trim()) {
+      toast.error("Isi teks bacaan / wacana tidak boleh kosong.");
+      return;
+    }
+
+    setIsSavingPassage(true);
+    try {
+      const url = editingPassage
+        ? `/api/v1/teacher/exams/${examId}/passages/${editingPassage.id}`
+        : `/api/v1/teacher/exams/${examId}/passages`;
+      const method = editingPassage ? "PATCH" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: passageTitle.trim() || null,
+          content: passageContent,
+          image: passageImage,
+        }),
+      });
+      const data = await res.json();
+
+      if (data.success && data.data) {
+        const savedPassage = data.data;
+        if (editingPassage) {
+          setPassages((prev) => prev.map((p) => (p.id === savedPassage.id ? savedPassage : p)));
+          toast.success("Teks bacaan berhasil diperbarui!");
+        } else {
+          setPassages((prev) => [...prev, savedPassage]);
+          if (linkTargetQuestionIdx !== null) {
+            updateQuestionField(linkTargetQuestionIdx, "passageId", savedPassage.id);
+          }
+          toast.success("Teks bacaan berhasil ditambahkan! Pilih pada soal-soal terkait.");
+        }
+        setShowPassageModal(false);
+      } else {
+        toast.error(data.error?.message || "Gagal menyimpan teks bacaan.");
+      }
+    } catch {
+      toast.error("Terjadi kesalahan saat menyimpan teks bacaan.");
+    } finally {
+      setIsSavingPassage(false);
+    }
+  };
+
+  const handleDeletePassage = async (passageId: string) => {
+    if (!confirm("Hapus teks bacaan ini? Soal-soal yang tertaut akan tetap ada tanpa teks bacaan.")) return;
+    try {
+      const res = await fetch(`/api/v1/teacher/exams/${examId}/passages/${passageId}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setPassages((prev) => prev.filter((p) => p.id !== passageId));
+        setQuestions((prev) =>
+          prev.map((q) => (q.passageId === passageId ? { ...q, passageId: null } : q))
+        );
+        toast.success("Teks bacaan berhasil dihapus.");
+      } else {
+        toast.error("Gagal menghapus teks bacaan.");
+      }
+    } catch {
+      toast.error("Terjadi kesalahan saat menghapus teks bacaan.");
     }
   };
 
@@ -867,6 +967,16 @@ Jawaban: B`,
               <Sparkles className="h-3.5 w-3.5" />
               <span>Tempel Teks Soal</span>
             </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => openCreatePassageModal(null)}
+              className="text-xs font-bold gap-1 border-sky-300 bg-sky-50/70 text-sky-800 hover:bg-sky-100"
+              title="Buat 1 teks bacaan/wacana untuk digunakan beberapa pertanyaan sekaligus"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-sky-600" />
+              <span>+ Teks Bacaan</span>
+            </Button>
             <Button size="sm" variant="outline" onClick={() => handleAddQuestion("MULTIPLE_CHOICE")} className="text-xs font-semibold gap-1">
               <Plus className="h-3.5 w-3.5" />
               <span>+ PG</span>
@@ -954,7 +1064,85 @@ Jawaban: B`,
           );
         })()}
 
-        {questions.map((q, idx) => (
+        {/* Shared Passages / Teks Bacaan Bersama Panel */}
+        {passages.length > 0 && (
+          <Card className="p-4 border-2 border-sky-200 bg-sky-50/40 dark:bg-sky-950/20 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-sky-600" />
+                <h3 className="text-xs font-black uppercase tracking-wider text-sky-900 dark:text-sky-200">
+                  Teks Bacaan / Wacana Bersama ({passages.length})
+                </h3>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => openCreatePassageModal(null)}
+                className="h-7 text-[11px] font-bold gap-1 border-sky-300 bg-white text-sky-700 hover:bg-sky-50"
+              >
+                <Plus className="h-3 w-3" />
+                <span>Tambah Teks Baru</span>
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {passages.map((p, pIdx) => {
+                const linkedNumbers = questions
+                  .map((q, qIdx) => (q.passageId === p.id ? qIdx + 1 : null))
+                  .filter(Boolean);
+                return (
+                  <div
+                    key={p.id}
+                    className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 space-y-1.5 shadow-2xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-xs font-black text-slate-900 dark:text-slate-100 block truncate">
+                          📖 {p.title || `Teks Bacaan #${pIdx + 1}`}
+                        </span>
+                        <span className="text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+                          {linkedNumbers.length > 0
+                            ? `Digunakan di Soal: #${linkedNumbers.join(", #")}`
+                            : "Belum ditautkan ke soal mana pun"}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => openEditPassageModal(p)}
+                          className="h-7 w-7 text-slate-500 hover:text-sky-700 hover:bg-sky-50"
+                          title="Edit teks bacaan"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDeletePassage(p.id)}
+                          className="h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                          title="Hapus teks bacaan"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                      {p.content}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        )}
+
+        {questions.map((q, idx) => {
+          const linkedPassage = passages.find((p) => p.id === q.passageId);
+          return (
           <Card key={q.id} className="p-5 shadow-sm border-border space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
@@ -994,6 +1182,53 @@ Jawaban: B`,
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
+            </div>
+
+            {/* Passage / Wacana Linker */}
+            <div className="p-2.5 rounded-xl bg-sky-50/50 dark:bg-sky-950/20 border border-sky-200/80 dark:border-sky-800/60 space-y-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="text-[11px] font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5 shrink-0">
+                  <BookOpen className="h-3.5 w-3.5 text-sky-600" />
+                  <span>Teks Bacaan / Wacana Bersama:</span>
+                </label>
+                <div className="flex items-center gap-2 flex-1 sm:max-w-md">
+                  <select
+                    value={q.passageId || ""}
+                    onChange={(e) => updateQuestionField(idx, "passageId", e.target.value || null)}
+                    className="flex-1 h-8 rounded-lg border border-sky-200 bg-white dark:bg-slate-900 px-2.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  >
+                    <option value="">-- Tidak pakai teks bacaan --</option>
+                    {passages.map((p, pIdx) => (
+                      <option key={p.id} value={p.id}>
+                        📖 {p.title || `Teks Bacaan #${pIdx + 1}`} ({p.content.slice(0, 40)}...)
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => openCreatePassageModal(idx)}
+                    className="h-8 text-[11px] font-bold px-2.5 border-sky-300 bg-white text-sky-700 hover:bg-sky-100 shrink-0"
+                    title="Buat teks bacaan baru dan langsung tautkan ke soal ini"
+                  >
+                    + Buat Teks
+                  </Button>
+                </div>
+              </div>
+
+              {linkedPassage && (
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-sky-200 text-xs text-slate-700 dark:text-slate-300 space-y-1">
+                  {linkedPassage.title && (
+                    <div className="font-bold text-sky-800 dark:text-sky-300 text-[11px]">
+                      {linkedPassage.title}
+                    </div>
+                  )}
+                  <div className="text-[11px] line-clamp-2 whitespace-pre-line leading-relaxed">
+                    <MathRenderer content={linkedPassage.content} />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Question Text Prompt */}
@@ -1249,7 +1484,8 @@ Jawaban: B`,
               </div>
             </div>
           </Card>
-        ))}
+          );
+        })}
 
         {/* Button: + Tambahkan soal (Tepat di bawah seluruh soal) */}
         <div className="w-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-primary/60 dark:hover:border-primary/60 rounded-2xl p-4 shadow-xs transition-all">
@@ -1628,6 +1864,110 @@ Kunci: Benar
             <span>
               Masukkan {parsedTextResult?.validCount || 0} Soal ke Lembar Ujian
             </span>
+          </Button>
+        </DialogFooter>
+      </Dialog>
+
+      {/* 📖 MODAL: BUAT / EDIT TEKS BACAAN (WACANA BERSAMA) */}
+      <Dialog open={showPassageModal} onOpenChange={setShowPassageModal}>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-sky-600" />
+            <span>{editingPassage ? "Edit Teks Bacaan / Wacana" : "Tambah Teks Bacaan / Wacana Bersama"}</span>
+          </DialogTitle>
+          <DialogDescription>
+            1 teks bacaan/wacana atau stimulus dapat ditautkan ke beberapa pertanyaan sekaligus (misalnya soal nomor 1 s.d. 5).
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 my-2 text-xs">
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Judul / Keterangan Singkat (Opsional)
+            </label>
+            <Input
+              value={passageTitle}
+              onChange={(e) => setPassageTitle(e.target.value)}
+              placeholder="Contoh: Bacalah teks berikut untuk menjawab soal nomor 1 - 3!"
+              className="text-xs font-semibold"
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block font-bold text-slate-700 dark:text-slate-300">
+                Isi Teks Bacaan / Wacana <span className="text-rose-500">*</span>
+              </label>
+              {!passageImage && (
+                <label className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-bold text-sky-700 cursor-pointer">
+                  <ImageIcon className="h-3.5 w-3.5" />
+                  <span>+ Gambar Pendukung</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        try {
+                          const dataUrl = await compressAndReadFileAsDataUrl(file);
+                          setPassageImage(dataUrl);
+                          toast.success("Gambar berhasil ditambahkan ke bacaan.");
+                        } catch {
+                          toast.error("Gagal memuat gambar.");
+                        }
+                      }
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+            <Textarea
+              value={passageContent}
+              onChange={(e) => setPassageContent(e.target.value)}
+              rows={7}
+              placeholder="Tuliskan atau tempel teks cerita, artikel, dialog, atau stimulus di sini..."
+              className="text-xs leading-relaxed resize-y"
+            />
+            <div className="mt-2">
+              <MathToolbar
+                onInsert={(code) => setPassageContent((prev) => (prev ? prev + " " : "") + code)}
+                previewText={passageContent}
+              />
+            </div>
+          </div>
+
+          {passageImage && (
+            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-slate-600">Gambar Pendukung Bacaan:</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPassageImage(null)}
+                  className="h-6 text-[11px] text-rose-600 hover:bg-rose-50 px-2"
+                >
+                  Hapus Gambar
+                </Button>
+              </div>
+              <img src={passageImage} alt="Gambar Bacaan" className="max-h-44 mx-auto rounded-lg object-contain" />
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => setShowPassageModal(false)}>
+            Batal
+          </Button>
+          <Button
+            type="button"
+            isLoading={isSavingPassage}
+            onClick={handleSavePassage}
+            className="font-bold bg-sky-600 hover:bg-sky-700 text-white gap-1.5"
+          >
+            <Save className="h-4 w-4" />
+            <span>{editingPassage ? "Simpan Perubahan" : "Simpan Teks Bacaan"}</span>
           </Button>
         </DialogFooter>
       </Dialog>

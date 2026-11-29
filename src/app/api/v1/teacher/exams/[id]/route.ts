@@ -25,9 +25,13 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
         subject: true,
         teacher: { select: { id: true, name: true, email: true } },
         examClasses: { include: { class: true } },
+        passages: {
+          orderBy: { orderIndex: "asc" },
+        },
         questions: {
           include: {
             options: { orderBy: { orderIndex: "asc" } },
+            passage: true,
           },
           orderBy: { orderIndex: "asc" },
         },
