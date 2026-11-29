@@ -52,7 +52,7 @@ interface Option {
 interface Question {
   id: string;
   number: number;
-  type: "MULTIPLE_CHOICE" | "COMPLEX_MULTIPLE_CHOICE" | "TRUE_FALSE" | "ESSAY";
+  type: "MULTIPLE_CHOICE" | "COMPLEX_MULTIPLE_CHOICE" | "TRUE_FALSE" | "MATCHING" | "ESSAY";
   questionText: string;
   questionImage?: string | null;
   points: number;
@@ -63,6 +63,7 @@ interface Question {
     content: string;
     image?: string | null;
   } | null;
+  leftItems?: Array<{ id: string; key: string; text: string }>;
   options: Option[];
 }
 
@@ -105,6 +106,7 @@ export default function ExamAttemptPage() {
   const [showMobileGrid, setShowMobileGrid] = useState(false);
   const [showTabWarningDialog, setShowTabWarningDialog] = useState(false);
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
+  const [activeLeftMatchId, setActiveLeftMatchId] = useState<string | null>(null);
 
   // Camera Proctoring states
   const [cameraStatus, setCameraStatus] = useState<"idle" | "active" | "denied" | "unsupported">("idle");
@@ -449,6 +451,49 @@ export default function ExamAttemptPage() {
     setAnswers(updated);
     answersRef.current = updated;
     saveAnswerToServer(q.id, { selectedOptionIds: nextIds, revision: nextRevision });
+  };
+
+  // 4c. Handle Matching Pair (MATCHING)
+  const parseMatchMap = (raw?: string | null): Record<string, string> => {
+    if (!raw) return {};
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  };
+
+  const handleMatchPair = (leftId: string, rightId: string | null) => {
+    const q = questions[currentIdx];
+    if (!q) return;
+
+    sounds.playSelect();
+
+    const currentAnswer = answers[q.id] || { selectedOptionId: null, answerText: null, revision: 0 };
+    const nextMap = { ...parseMatchMap(currentAnswer.answerText) };
+    if (rightId) {
+      nextMap[leftId] = rightId;
+    } else {
+      delete nextMap[leftId];
+    }
+
+    const serialized = Object.keys(nextMap).length > 0 ? JSON.stringify(nextMap) : null;
+    const nextRevision = (currentAnswer.revision || 0) + 1;
+
+    const updated = {
+      ...answers,
+      [q.id]: {
+        selectedOptionId: null,
+        answerText: serialized,
+        revision: nextRevision,
+      },
+    };
+
+    setAnswers(updated);
+    answersRef.current = updated;
+    setActiveLeftMatchId(null);
+    saveAnswerToServer(q.id, { answerText: serialized, revision: nextRevision });
   };
 
   // 5. Handle Essay Text Change (Debounced 500ms for fast instant persistence)
@@ -938,6 +983,8 @@ export default function ExamAttemptPage() {
                           ? "Pilihan Ganda"
                           : currentQ.type === "COMPLEX_MULTIPLE_CHOICE"
                           ? "Pilihan Ganda Kompleks (>1 Benar)"
+                          : currentQ.type === "MATCHING"
+                          ? "Menjodohkan"
                           : currentQ.type === "TRUE_FALSE"
                           ? "Benar / Salah"
                           : "Uraian / Esai"}
@@ -1012,6 +1059,133 @@ export default function ExamAttemptPage() {
                       />
                     </div>
                   )}
+
+                  {/* MATCHING: Interactive Left-Right Pairing */}
+                  {currentQ.type === "MATCHING" && (() => {
+                    const matchMap = parseMatchMap(currentAns?.answerText);
+                    const leftList = currentQ.leftItems || [];
+                    const rightList = currentQ.options || [];
+
+                    return (
+                      <div className="space-y-3 mt-4">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold">
+                          <span>🔗 Klik pernyataan di kiri lalu klik pasangannya di kanan (atau pilih lewat menu)</span>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {/* Left Column: Premises */}
+                          <div className="space-y-2.5">
+                            <div className="text-[11px] font-black uppercase tracking-wider text-slate-500 px-1">
+                              Pernyataan / Soal (Kiri)
+                            </div>
+                            {leftList.map((left) => {
+                              const chosenRightId = matchMap[left.id] || "";
+                              const chosenRight = rightList.find((r) => r.id === chosenRightId);
+                              const isActive = activeLeftMatchId === left.id;
+
+                              return (
+                                <div
+                                  key={left.id}
+                                  onClick={() => setActiveLeftMatchId(isActive ? null : left.id)}
+                                  className={cn(
+                                    "p-3 rounded-2xl border-2 transition-all cursor-pointer space-y-2",
+                                    isActive
+                                      ? "border-teal-500 bg-teal-50 ring-4 ring-teal-500/20"
+                                      : chosenRight
+                                      ? "border-emerald-400 bg-emerald-50/70"
+                                      : "border-slate-200 bg-slate-50/80 hover:border-teal-300"
+                                  )}
+                                >
+                                  <div className="flex items-start gap-2.5">
+                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white font-black text-xs">
+                                      {left.key}
+                                    </span>
+                                    <div className="flex-1 text-sm font-semibold text-slate-800 leading-snug">
+                                      <MathRenderer content={left.text} />
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2 pl-9" onClick={(e) => e.stopPropagation()}>
+                                    <select
+                                      value={chosenRightId}
+                                      onChange={(e) => handleMatchPair(left.id, e.target.value || null)}
+                                      className="flex-1 h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400"
+                                    >
+                                      <option value="">-- Pilih Pasangan --</option>
+                                      {rightList.map((r) => (
+                                        <option key={r.id} value={r.id}>
+                                          {r.key}. {r.text}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    {chosenRight && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleMatchPair(left.id, null)}
+                                        className="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-[10px] font-bold"
+                                        title="Hapus pasangan"
+                                      >
+                                        Hapus
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Right Column: Answer Choices */}
+                          <div className="space-y-2.5">
+                            <div className="text-[11px] font-black uppercase tracking-wider text-slate-500 px-1">
+                              Pilihan Pasangan (Kanan)
+                            </div>
+                            {rightList.map((right) => {
+                              const pairedLeftIds = Object.keys(matchMap).filter((lid) => matchMap[lid] === right.id);
+                              const pairedNumbers = leftList
+                                .filter((l) => pairedLeftIds.includes(l.id))
+                                .map((l) => l.key);
+
+                              return (
+                                <button
+                                  key={right.id}
+                                  type="button"
+                                  onClick={() => {
+                                    if (activeLeftMatchId) {
+                                      handleMatchPair(activeLeftMatchId, right.id);
+                                    } else {
+                                      toast.info("Klik dulu pernyataan di sebelah kiri, lalu klik pasangan ini.");
+                                    }
+                                  }}
+                                  className={cn(
+                                    "w-full flex items-center justify-between gap-2.5 p-3 rounded-2xl border-2 text-left transition-all cursor-pointer",
+                                    activeLeftMatchId
+                                      ? "border-teal-300 bg-white hover:bg-teal-50 hover:border-teal-500 shadow-sm"
+                                      : pairedNumbers.length > 0
+                                      ? "border-emerald-300 bg-emerald-50/50"
+                                      : "border-slate-200 bg-white hover:bg-slate-50"
+                                  )}
+                                >
+                                  <div className="flex items-center gap-2.5 flex-1">
+                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-white font-black text-xs">
+                                      {right.key}
+                                    </span>
+                                    <span className="text-sm font-semibold text-slate-800 flex-1">
+                                      <MathRenderer content={right.text} />
+                                    </span>
+                                  </div>
+                                  {pairedNumbers.length > 0 && (
+                                    <span className="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-black shrink-0">
+                                      Cocok: #{pairedNumbers.join(", #")}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* COMPLEX MULTIPLE CHOICE: Multi-Select Checkboxes */}
                   {currentQ.type === "COMPLEX_MULTIPLE_CHOICE" && (

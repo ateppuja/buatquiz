@@ -31,12 +31,52 @@ export function isComplexMultipleChoiceCorrect(
   return selected.every((id) => correctSet.has(id));
 }
 
+export function parseMatchingAnswer(raw?: string | null): Record<string, string> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function evaluateMatchingAnswer(
+  options: Array<{ id: string; optionKey?: string; optionText?: string }>,
+  answerText?: string | null
+): { correctPairs: number; totalPairs: number; isAllCorrect: boolean } {
+  const totalPairs = options.length;
+  if (totalPairs === 0) return { correctPairs: 0, totalPairs: 0, isAllCorrect: false };
+  const map = parseMatchingAnswer(answerText);
+  const optById = new Map(options.map((o) => [o.id, o]));
+  let correctPairs = 0;
+
+  for (const leftOpt of options) {
+    const chosenRightId = map[leftOpt.id];
+    if (!chosenRightId) continue;
+    if (chosenRightId === leftOpt.id) {
+      correctPairs++;
+    } else {
+      const chosenRight = optById.get(chosenRightId);
+      if (chosenRight && leftOpt.optionText && chosenRight.optionText === leftOpt.optionText) {
+        correctPairs++;
+      }
+    }
+  }
+
+  return {
+    correctPairs,
+    totalPairs,
+    isAllCorrect: correctPairs === totalPairs,
+  };
+}
+
 export function calculateAttemptScore(
   questions: Array<{
     id: string;
     type: string;
     points: number;
-    options: Array<{ id: string; isCorrect: boolean }>;
+    options: Array<{ id: string; isCorrect: boolean; optionKey?: string; optionText?: string }>;
   }>,
   answers: Array<{
     questionId: string;
@@ -73,6 +113,18 @@ export function calculateAttemptScore(
         answeredCount++;
         if (isComplexMultipleChoiceCorrect(q.options, selectedIds)) {
           earnedPoints += q.points;
+          correctCount++;
+        }
+      }
+    } else if (q.type === "MATCHING") {
+      const matchMap = parseMatchingAnswer(ans?.answerText);
+      if (Object.keys(matchMap).length > 0) {
+        answeredCount++;
+        const { correctPairs, totalPairs, isAllCorrect } = evaluateMatchingAnswer(q.options, ans?.answerText);
+        if (totalPairs > 0 && correctPairs > 0) {
+          earnedPoints += (correctPairs / totalPairs) * q.points;
+        }
+        if (isAllCorrect) {
           correctCount++;
         }
       }

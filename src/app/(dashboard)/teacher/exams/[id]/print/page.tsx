@@ -93,6 +93,7 @@ export default function PrintExamPage() {
 
   const mcqQuestions = (exam.questions || []).filter((q: any) => q.type === "MULTIPLE_CHOICE" || q.type === "COMPLEX_MULTIPLE_CHOICE");
   const tfQuestions = (exam.questions || []).filter((q: any) => q.type === "TRUE_FALSE");
+  const matchingQuestions = (exam.questions || []).filter((q: any) => q.type === "MATCHING");
   const essayQuestions = (exam.questions || []).filter((q: any) => q.type === "ESSAY");
   const totalPoints = (exam.questions || []).reduce((acc: number, q: any) => acc + (parseFloat(q.points) || 0), 0);
   const schoolName = exam.school?.name || "WhiteBee School of Life";
@@ -669,6 +670,83 @@ export default function PrintExamPage() {
             </div>
           )}
 
+          {/* SECTION 2B: MENJODOHKAN */}
+          {matchingQuestions.length > 0 && (
+            <div className="space-y-3 pt-2 mb-4">
+              <div
+                className="font-black text-xs uppercase tracking-wider border-b-2 border-black pb-1 mb-2 column-span-all"
+                style={{ columnSpan: "all" }}
+              >
+                MENJODOHKAN (Pasangkan pernyataan di lajur kiri dengan jawaban yang tepat di lajur kanan!)
+              </div>
+
+              <div className="space-y-3.5">
+                {matchingQuestions.map((q: any, idx: number) => {
+                  const qNumber = mcqQuestions.length + tfQuestions.length + idx + 1;
+                  const pairs = q.options || [];
+                  // Deterministic rotated right list for student print so it's not aligned straight across
+                  const rightItems = pairs.length > 1
+                    ? [...pairs.slice(1), pairs[0]]
+                    : pairs;
+
+                  return (
+                    <div key={q.id} className="space-y-1.5 pt-1">
+                      {renderPassageBlock(matchingQuestions, idx, mcqQuestions.length + tfQuestions.length + 1)}
+                      <div className="break-inside-avoid space-y-2">
+                        <div className="flex items-start gap-1.5">
+                          <span className="font-bold shrink-0">{qNumber}.</span>
+                          <div className="flex-1 space-y-1">
+                            <div className="font-normal text-justify leading-snug">
+                              <MathRenderer content={q.questionText} />
+                            </div>
+                            {showPoints && (
+                              <span className="text-[10px] font-bold text-slate-600 italic block">
+                                [Skor: {q.points} Poin]
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="pl-4 grid grid-cols-2 gap-3 text-xs border border-black p-2 rounded">
+                          <div className="space-y-1.5">
+                            <div className="font-bold underline">Pernyataan</div>
+                            {pairs.map((p: any, pIdx: number) => (
+                              <div key={pIdx} className="flex items-start gap-1.5">
+                                <span className="font-bold shrink-0">{pIdx + 1}.</span>
+                                <span className="flex-1">
+                                  <MathRenderer content={p.optionKey || p.key} />
+                                </span>
+                                <span className="shrink-0 font-mono text-[11px]">[___]</span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="space-y-1.5 border-l border-dotted border-black pl-2.5">
+                            <div className="font-bold underline">Pilihan Jawaban</div>
+                            {rightItems.map((r: any, rIdx: number) => (
+                              <div key={rIdx} className="flex items-start gap-1.5">
+                                <span className="font-bold shrink-0">{String.fromCharCode(65 + rIdx)}.</span>
+                                <span className="flex-1">
+                                  <MathRenderer content={r.optionText || r.text} />
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {printMode === "TEACHER_KEY" && (
+                          <div className="ml-4 p-1.5 rounded bg-emerald-50 border border-emerald-300 text-[11px] text-emerald-950 print:bg-slate-100 print:border-black">
+                            <strong>Kunci Pasangan:</strong>{" "}
+                            {pairs.map((p: any, pIdx: number) => `${pIdx + 1} ↔ ${p.optionText || p.text}`).join(" | ")}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* SECTION 3: URAIAN / ESAI */}
           {essayQuestions.length > 0 && (
             <div className="space-y-3 pt-2 mb-4">
@@ -681,10 +759,10 @@ export default function PrintExamPage() {
 
               <div className="space-y-3.5">
                 {essayQuestions.map((q: any, idx: number) => {
-                  const qNumber = mcqQuestions.length + tfQuestions.length + idx + 1;
+                  const qNumber = mcqQuestions.length + tfQuestions.length + matchingQuestions.length + idx + 1;
                   return (
                     <div key={q.id} className="space-y-1.5 pt-1">
-                      {renderPassageBlock(essayQuestions, idx, mcqQuestions.length + tfQuestions.length + 1)}
+                      {renderPassageBlock(essayQuestions, idx, mcqQuestions.length + tfQuestions.length + matchingQuestions.length + 1)}
                       <div className="break-inside-avoid space-y-1.5">
                       <div className="flex items-start gap-1.5">
                         <span className="font-bold shrink-0">{qNumber}.</span>

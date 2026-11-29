@@ -121,6 +121,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
         } catch {}
       }
 
+      const sortedRawOptions = [...q.options].sort((a, b) => a.orderIndex - b.orderIndex);
+
       return {
         id: q.id,
         number: idx + 1,
@@ -137,6 +139,13 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
               image: q.passage.image,
             }
           : null,
+        leftItems: q.type === "MATCHING"
+          ? sortedRawOptions.map((o, lIdx) => ({
+              id: o.id,
+              key: String(lIdx + 1),
+              text: o.optionKey,
+            }))
+          : undefined,
         options: options.map((o, optIdx) => ({
           id: o.id,
           key: String.fromCharCode(65 + optIdx), // normalized A, B, C, D

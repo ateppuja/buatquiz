@@ -224,15 +224,30 @@ export default function ExamResultPage() {
             {questionReview.map((q: any, idx: number) => {
               const isEssay = q.type === "ESSAY";
               const isComplex = q.type === "COMPLEX_MULTIPLE_CHOICE";
+              const isMatching = q.type === "MATCHING";
               const selectedIds: string[] = Array.isArray(q.studentAnswer?.selectedOptionIds)
                 ? q.studentAnswer.selectedOptionIds
                 : [];
+              const matchMap: Record<string, string> = (() => {
+                if (!isMatching || !q.studentAnswer?.answerText) return {};
+                try {
+                  return JSON.parse(q.studentAnswer.answerText) || {};
+                } catch {
+                  return {};
+                }
+              })();
               const studentOpt = q.options?.find((o: any) => o.id === q.studentAnswer.selectedOptionId);
               const correctIds = (q.options || []).filter((o: any) => o.isCorrect).map((o: any) => o.id);
               const isCorrect = isComplex
                 ? selectedIds.length > 0 &&
                   selectedIds.length === correctIds.length &&
                   selectedIds.every((id: string) => correctIds.includes(id))
+                : isMatching
+                ? (q.options || []).length > 0 &&
+                  (q.options || []).every((o: any) => {
+                    const chosen = q.options.find((r: any) => r.id === matchMap[o.id]);
+                    return chosen && (chosen.id === o.id || chosen.text === o.text);
+                  })
                 : Boolean(studentOpt?.isCorrect);
 
               return (
@@ -293,7 +308,7 @@ export default function ExamResultPage() {
                   )}
 
                   {/* Options Review for MCQ / TF */}
-                  {!isEssay && (
+                  {!isEssay && !isMatching && (
                     <div className="space-y-2 mb-4">
                       {q.options.map((opt: any) => {
                         const isStudentChoice = isComplex
@@ -335,6 +350,46 @@ export default function ExamResultPage() {
                             <div className="flex items-center gap-1.5 font-bold shrink-0 ml-2">
                               {isStudentChoice && <span className="text-rose-600">(Pilihan Anda)</span>}
                               {isThisCorrect && <span className="text-emerald-600">✓ Kunci Jawaban</span>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Matching Pairs Review */}
+                  {isMatching && (
+                    <div className="space-y-2 mb-4">
+                      {q.options.map((opt: any, pIdx: number) => {
+                        const chosenRight = q.options.find((r: any) => r.id === matchMap[opt.id]);
+                        const isPairCorrect = chosenRight && (chosenRight.id === opt.id || chosenRight.text === opt.text);
+                        return (
+                          <div
+                            key={opt.id}
+                            className={cn(
+                              "p-3 rounded-2xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2",
+                              isPairCorrect
+                                ? "border-emerald-400 bg-emerald-50 text-emerald-950"
+                                : "border-rose-300 bg-rose-50 text-rose-950"
+                            )}
+                          >
+                            <div className="font-bold flex items-center gap-2">
+                              <span className="h-6 w-6 rounded-lg bg-white flex items-center justify-center font-black shadow-2xs shrink-0">
+                                {pIdx + 1}
+                              </span>
+                              <span>
+                                <MathRenderer content={opt.key} />
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span>
+                                Pilihan Anda: <strong>{chosenRight ? chosenRight.text : "(Belum dijawab)"}</strong>
+                              </span>
+                              {!isPairCorrect && (
+                                <span className="text-emerald-700 font-bold">
+                                  • Kunci: {opt.text}
+                                </span>
+                              )}
                             </div>
                           </div>
                         );

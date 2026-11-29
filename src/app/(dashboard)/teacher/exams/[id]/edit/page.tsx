@@ -424,6 +424,48 @@ Jawaban: B`,
     });
   };
 
+  const updateOptionKey = (qIdx: number, optIdx: number, key: string) => {
+    setQuestions((prev) => {
+      const updated = [...prev];
+      const opts = [...updated[qIdx].options];
+      opts[optIdx] = { ...opts[optIdx], key, optionKey: key };
+      updated[qIdx].options = opts;
+      return updated;
+    });
+  };
+
+  const addMatchingPair = (qIdx: number) => {
+    setQuestions((prev) => {
+      const updated = [...prev];
+      const currentOpts = updated[qIdx].options || [];
+      if (currentOpts.length >= 8) {
+        toast.info("Maksimal 8 pasangan dalam satu soal menjodohkan.");
+        return prev;
+      }
+      updated[qIdx] = {
+        ...updated[qIdx],
+        options: [...currentOpts, { key: "", optionKey: "", text: "", optionText: "", isCorrect: true }],
+      };
+      return updated;
+    });
+  };
+
+  const removeMatchingPair = (qIdx: number, optIdx: number) => {
+    setQuestions((prev) => {
+      const updated = [...prev];
+      const currentOpts = updated[qIdx].options || [];
+      if (currentOpts.length <= 2) {
+        toast.error("Soal menjodohkan minimal memiliki 2 pasangan.");
+        return prev;
+      }
+      updated[qIdx] = {
+        ...updated[qIdx],
+        options: currentOpts.filter((_: any, i: number) => i !== optIdx),
+      };
+      return updated;
+    });
+  };
+
   const updateOptionImage = (qIdx: number, optIdx: number, image: string | null) => {
     setQuestions((prev) => {
       const updated = [...prev];
@@ -612,7 +654,7 @@ Jawaban: B`,
     }
   };
 
-  const handleAddQuestion = async (type: "MULTIPLE_CHOICE" | "COMPLEX_MULTIPLE_CHOICE" | "TRUE_FALSE" | "ESSAY" = "MULTIPLE_CHOICE", insertAfterIndex?: number) => {
+  const handleAddQuestion = async (type: "MULTIPLE_CHOICE" | "COMPLEX_MULTIPLE_CHOICE" | "TRUE_FALSE" | "MATCHING" | "ESSAY" = "MULTIPLE_CHOICE", insertAfterIndex?: number) => {
     try {
       const defaultOptions =
         type === "MULTIPLE_CHOICE" || type === "COMPLEX_MULTIPLE_CHOICE"
@@ -621,6 +663,12 @@ Jawaban: B`,
               { key: "B", text: "Pilihan B", isCorrect: type === "COMPLEX_MULTIPLE_CHOICE" },
               { key: "C", text: "Pilihan C", isCorrect: false },
               { key: "D", text: "Pilihan D", isCorrect: false },
+            ]
+          : type === "MATCHING"
+          ? [
+              { key: "Pernyataan 1", text: "Pasangan 1", isCorrect: true },
+              { key: "Pernyataan 2", text: "Pasangan 2", isCorrect: true },
+              { key: "Pernyataan 3", text: "Pasangan 3", isCorrect: true },
             ]
           : type === "TRUE_FALSE"
           ? [
@@ -642,7 +690,7 @@ Jawaban: B`,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type,
-          questionText: "Tuliskan pertanyaan baru di sini...",
+          questionText: type === "MATCHING" ? "Jodohkan pernyataan di sebelah kiri dengan pasangan jawaban yang tepat di sebelah kanan!" : "Tuliskan pertanyaan baru di sini...",
           points: initialPoints,
           options: defaultOptions,
           insertAfterOrderIndex,
@@ -1093,6 +1141,16 @@ Jawaban: B`,
               <Plus className="h-3.5 w-3.5" />
               <span>+ Benar/Salah</span>
             </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => handleAddQuestion("MATCHING")}
+              className="text-xs font-bold gap-1 border-teal-300 bg-teal-50/70 text-teal-800 hover:bg-teal-100"
+              title="Soal Menjodohkan pasangan kiri dan kanan"
+            >
+              <Plus className="h-3.5 w-3.5 text-teal-600" />
+              <span>+ Menjodohkan</span>
+            </Button>
             <Button size="sm" variant="outline" onClick={() => handleAddQuestion("ESSAY")} className="text-xs font-semibold gap-1">
               <Plus className="h-3.5 w-3.5" />
               <span>+ Esai</span>
@@ -1262,6 +1320,8 @@ Jawaban: B`,
                     ? "Pilihan Ganda"
                     : q.type === "COMPLEX_MULTIPLE_CHOICE"
                     ? "Pilihan Ganda Kompleks (>1 Benar)"
+                    : q.type === "MATCHING"
+                    ? "Menjodohkan"
                     : q.type === "TRUE_FALSE"
                     ? "Benar / Salah"
                     : "Uraian / Esai"}
@@ -1598,6 +1658,65 @@ Jawaban: B`,
               </div>
             )}
 
+            {/* MATCHING: Left-Right Pairs Editor */}
+            {q.type === "MATCHING" && (
+              <div className="space-y-2.5 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs font-semibold text-teal-800 dark:text-teal-300">
+                    Pasangan Soal (Kiri) & Jawaban Benar (Kanan) — Sistem otomatis mengacak sisi kanan saat ujian
+                  </label>
+                  {(q.options?.length || 0) < 8 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => addMatchingPair(idx)}
+                      className="h-7 text-[11px] font-bold gap-1 shrink-0 border-teal-300 text-teal-800 bg-teal-50/70 hover:bg-teal-100"
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>Tambah Pasangan</span>
+                    </Button>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  {q.options?.map((opt: any, optIdx: number) => (
+                    <div key={optIdx} className="flex items-center gap-2 p-2 rounded-xl border border-teal-200 bg-teal-50/40 dark:bg-teal-950/20">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white font-black text-xs">
+                        {optIdx + 1}
+                      </span>
+                      <Input
+                        placeholder={`Soal / Premis kiri #${optIdx + 1}...`}
+                        value={opt.key || ""}
+                        onChange={(e) => updateOptionKey(idx, optIdx, e.target.value)}
+                        className="h-8 text-xs bg-white flex-1"
+                      />
+                      <span className="text-teal-600 font-black text-sm shrink-0">↔</span>
+                      <Input
+                        placeholder={`Pasangan jawaban kanan #${optIdx + 1}...`}
+                        value={opt.text || ""}
+                        onChange={(e) => updateOptionText(idx, optIdx, e.target.value)}
+                        className="h-8 text-xs bg-white flex-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeMatchingPair(idx, optIdx)}
+                        disabled={(q.options?.length || 0) <= 2}
+                        className={cn(
+                          "p-1.5 rounded-lg transition-colors shrink-0 bg-white border border-slate-200",
+                          (q.options?.length || 0) <= 2
+                            ? "text-slate-300 cursor-not-allowed"
+                            : "text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        )}
+                        title="Hapus pasangan"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* TRUE / FALSE: 2 Joyful Option Cards */}
             {q.type === "TRUE_FALSE" && (
               <div className="space-y-2 pt-1">
@@ -1673,6 +1792,14 @@ Jawaban: B`,
                   title="Sisipkan Benar/Salah tepat di bawah soal ini"
                 >
                   + Benar/Salah
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddQuestion("MATCHING", idx)}
+                  className="px-2 py-1 rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100 text-teal-700 font-semibold text-[11px] transition-colors cursor-pointer"
+                  title="Sisipkan Soal Menjodohkan di bawah soal ini"
+                >
+                  + Menjodohkan
                 </button>
                 <button
                   type="button"

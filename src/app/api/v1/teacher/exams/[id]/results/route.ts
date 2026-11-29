@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isComplexMultipleChoiceCorrect, parseSelectedOptionIds } from "@/lib/scoring";
+import { isComplexMultipleChoiceCorrect, parseSelectedOptionIds, evaluateMatchingAnswer, parseMatchingAnswer } from "@/lib/scoring";
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   try {
@@ -102,6 +102,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
         answers: att.answers.map((a) => {
           const isMcqOrTf = a.question.type === "MULTIPLE_CHOICE" || a.question.type === "TRUE_FALSE";
           const isComplex = a.question.type === "COMPLEX_MULTIPLE_CHOICE";
+          const isMatching = a.question.type === "MATCHING";
           const fullQ = exam.questions.find((eq) => eq.id === a.questionId);
           const selectedOptionIds = parseSelectedOptionIds(a.selectedOptionIds);
           const selectedOptionKeys = isComplex && fullQ
@@ -112,6 +113,10 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
             ? (a.selectedOptionId ? Boolean(a.selectedOption?.isCorrect) : false)
             : isComplex && fullQ
             ? (selectedOptionIds.length > 0 ? isComplexMultipleChoiceCorrect(fullQ.options, selectedOptionIds) : false)
+            : isMatching && fullQ
+            ? (Object.keys(parseMatchingAnswer(a.answerText)).length > 0
+                ? evaluateMatchingAnswer(fullQ.options, a.answerText).isAllCorrect
+                : false)
             : (a.awardedPoints !== null && a.awardedPoints !== undefined ? a.awardedPoints > 0 : null);
 
           return {

@@ -147,6 +147,8 @@ export default function TeacherQuestionsBankPage() {
                       ? "Pilihan Ganda"
                       : q.type === "COMPLEX_MULTIPLE_CHOICE"
                       ? "PG Kompleks (>1 Benar)"
+                      : q.type === "MATCHING"
+                      ? "Menjodohkan"
                       : q.type === "TRUE_FALSE"
                       ? "Benar / Salah"
                       : "Esai"}
@@ -175,7 +177,9 @@ export default function TeacherQuestionsBankPage() {
                       )}
                     >
                       <div className="flex items-start gap-1.5 flex-1">
-                        <span className="font-bold shrink-0">{opt.optionKey}.</span>
+                        <span className="font-bold shrink-0">
+                          {q.type === "MATCHING" ? `${opt.optionKey} ↔` : `${opt.optionKey}.`}
+                        </span>
                         <div className="flex-1 space-y-1">
                           {opt.optionText && (
                             <span className="block">

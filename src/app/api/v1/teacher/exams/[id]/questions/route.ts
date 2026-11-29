@@ -53,7 +53,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       },
     });
 
-    if (type === "MULTIPLE_CHOICE" || type === "COMPLEX_MULTIPLE_CHOICE" || type === "TRUE_FALSE") {
+    if (type === "MULTIPLE_CHOICE" || type === "COMPLEX_MULTIPLE_CHOICE" || type === "TRUE_FALSE" || type === "MATCHING") {
       if (Array.isArray(options) && options.length > 0) {
         for (let i = 0; i < options.length; i++) {
           const opt = options[i];
