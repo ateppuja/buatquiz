@@ -303,6 +303,11 @@ export default function ExamResultsPage() {
           if (ans.selectedOptionId) {
             optionCounts[ans.selectedOptionId] = (optionCounts[ans.selectedOptionId] || 0) + 1;
           }
+          if (Array.isArray(ans.selectedOptionIds)) {
+            ans.selectedOptionIds.forEach((oid: string) => {
+              optionCounts[oid] = (optionCounts[oid] || 0) + 1;
+            });
+          }
         }
       });
 
@@ -1549,7 +1554,10 @@ _Terima kasih atas perhatian dan dukungan penuh Bapak/Ibu Orang Tua/Wali Murid._
                 <div className="space-y-1.5">
                   {selectedCellDetail.question.options?.map((opt: any, oIdx: number) => {
                     const optKey = opt.optionKey || String.fromCharCode(65 + oIdx);
-                    const isSelected = selectedCellDetail.answer?.selectedOptionId === opt.id;
+                    const isSelected =
+                      selectedCellDetail.answer?.selectedOptionId === opt.id ||
+                      (Array.isArray(selectedCellDetail.answer?.selectedOptionIds) &&
+                        selectedCellDetail.answer.selectedOptionIds.includes(opt.id));
                     const isCorrect = Boolean(opt.isCorrect);
 
                     return (
@@ -2615,7 +2623,10 @@ _Terima kasih atas perhatian dan dukungan penuh Bapak/Ibu Orang Tua/Wali Murid._
                                 <div className="space-y-1.5 pt-1">
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     {q.options?.map((opt: any) => {
-                                      const isChosen = ans?.selectedOptionId === opt.id || ans?.selectedOptionKey === opt.optionKey;
+                                      const isChosen =
+                                        ans?.selectedOptionId === opt.id ||
+                                        ans?.selectedOptionKey === opt.optionKey ||
+                                        (Array.isArray(ans?.selectedOptionIds) && ans.selectedOptionIds.includes(opt.id));
                                       const isKey = opt.isCorrect;
 
                                       return (

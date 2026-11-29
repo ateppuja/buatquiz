@@ -8,7 +8,7 @@ export async function PUT(
   try {
     const { id: attemptId, questionId } = params;
     const body = await req.json();
-    const { selectedOptionId, answerText, revision = 1 } = body;
+    const { selectedOptionId, selectedOptionIds, answerText, revision = 1 } = body;
 
     const attempt = await prisma.examAttempt.findUnique({
       where: { id: attemptId },
@@ -63,11 +63,16 @@ export async function PUT(
       });
     }
 
+    const serializedOptionIds = Array.isArray(selectedOptionIds)
+      ? (selectedOptionIds.length > 0 ? JSON.stringify(selectedOptionIds) : null)
+      : undefined;
+
     // Save answer
     const savedAnswer = await prisma.answer.upsert({
       where: { attemptId_questionId: { attemptId, questionId } },
       update: {
         selectedOptionId: selectedOptionId || null,
+        ...(serializedOptionIds !== undefined ? { selectedOptionIds: serializedOptionIds } : {}),
         answerText: answerText !== undefined ? answerText : null,
         revision,
         savedAt: now,
@@ -76,6 +81,7 @@ export async function PUT(
         attemptId,
         questionId,
         selectedOptionId: selectedOptionId || null,
+        selectedOptionIds: serializedOptionIds ?? null,
         answerText: answerText !== undefined ? answerText : null,
         revision,
         savedAt: now,
@@ -87,6 +93,7 @@ export async function PUT(
       data: {
         questionId,
         selectedOptionId: savedAnswer.selectedOptionId,
+        selectedOptionIds: savedAnswer.selectedOptionIds ? JSON.parse(savedAnswer.selectedOptionIds) : [],
         answerText: savedAnswer.answerText,
         revision: savedAnswer.revision,
         savedAt: savedAnswer.savedAt,

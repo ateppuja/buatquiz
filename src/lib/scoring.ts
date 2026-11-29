@@ -8,6 +8,29 @@ export interface AttemptScoreSummary {
   correctCount: number;
 }
 
+export function parseSelectedOptionIds(raw?: string | string[] | null): string[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.filter(Boolean);
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function isComplexMultipleChoiceCorrect(
+  options: Array<{ id: string; isCorrect: boolean }>,
+  selectedOptionIds?: string | string[] | null
+): boolean {
+  const selected = Array.from(new Set(parseSelectedOptionIds(selectedOptionIds)));
+  if (selected.length === 0) return false;
+  const correctIds = options.filter((o) => o.isCorrect).map((o) => o.id);
+  if (correctIds.length === 0 || selected.length !== correctIds.length) return false;
+  const correctSet = new Set(correctIds);
+  return selected.every((id) => correctSet.has(id));
+}
+
 export function calculateAttemptScore(
   questions: Array<{
     id: string;
@@ -18,6 +41,7 @@ export function calculateAttemptScore(
   answers: Array<{
     questionId: string;
     selectedOptionId?: string | null;
+    selectedOptionIds?: string | string[] | null;
     answerText?: string | null;
     awardedPoints?: number | null;
   }>
@@ -39,6 +63,15 @@ export function calculateAttemptScore(
         answeredCount++;
         const chosenOpt = q.options.find((o) => o.id === ans.selectedOptionId);
         if (chosenOpt?.isCorrect) {
+          earnedPoints += q.points;
+          correctCount++;
+        }
+      }
+    } else if (q.type === "COMPLEX_MULTIPLE_CHOICE") {
+      const selectedIds = parseSelectedOptionIds(ans?.selectedOptionIds);
+      if (selectedIds.length > 0) {
+        answeredCount++;
+        if (isComplexMultipleChoiceCorrect(q.options, selectedIds)) {
           earnedPoints += q.points;
           correctCount++;
         }

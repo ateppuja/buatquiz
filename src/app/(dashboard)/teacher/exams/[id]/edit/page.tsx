@@ -479,9 +479,10 @@ Jawaban: B`,
   const setCorrectOption = (qIdx: number, optIdx: number) => {
     setQuestions((prev) => {
       const updated = [...prev];
+      const isComplex = updated[qIdx].type === "COMPLEX_MULTIPLE_CHOICE";
       updated[qIdx].options = updated[qIdx].options.map((o: any, idx: number) => ({
         ...o,
-        isCorrect: idx === optIdx,
+        isCorrect: isComplex ? (idx === optIdx ? !o.isCorrect : Boolean(o.isCorrect)) : idx === optIdx,
       }));
       return updated;
     });
@@ -611,13 +612,13 @@ Jawaban: B`,
     }
   };
 
-  const handleAddQuestion = async (type: "MULTIPLE_CHOICE" | "TRUE_FALSE" | "ESSAY" = "MULTIPLE_CHOICE", insertAfterIndex?: number) => {
+  const handleAddQuestion = async (type: "MULTIPLE_CHOICE" | "COMPLEX_MULTIPLE_CHOICE" | "TRUE_FALSE" | "ESSAY" = "MULTIPLE_CHOICE", insertAfterIndex?: number) => {
     try {
       const defaultOptions =
-        type === "MULTIPLE_CHOICE"
+        type === "MULTIPLE_CHOICE" || type === "COMPLEX_MULTIPLE_CHOICE"
           ? [
               { key: "A", text: "Pilihan A", isCorrect: true },
-              { key: "B", text: "Pilihan B", isCorrect: false },
+              { key: "B", text: "Pilihan B", isCorrect: type === "COMPLEX_MULTIPLE_CHOICE" },
               { key: "C", text: "Pilihan C", isCorrect: false },
               { key: "D", text: "Pilihan D", isCorrect: false },
             ]
@@ -1078,6 +1079,16 @@ Jawaban: B`,
               <Plus className="h-3.5 w-3.5" />
               <span>+ PG</span>
             </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => handleAddQuestion("COMPLEX_MULTIPLE_CHOICE")}
+              className="text-xs font-bold gap-1 border-violet-300 bg-violet-50/70 text-violet-800 hover:bg-violet-100"
+              title="Pilihan Ganda Kompleks (Jawaban benar bisa lebih dari satu)"
+            >
+              <Plus className="h-3.5 w-3.5 text-violet-600" />
+              <span>+ PG Kompleks</span>
+            </Button>
             <Button size="sm" variant="outline" onClick={() => handleAddQuestion("TRUE_FALSE")} className="text-xs font-semibold gap-1">
               <Plus className="h-3.5 w-3.5" />
               <span>+ Benar/Salah</span>
@@ -1249,6 +1260,8 @@ Jawaban: B`,
                 <Badge variant="outline" className="text-xs font-semibold">
                   {q.type === "MULTIPLE_CHOICE"
                     ? "Pilihan Ganda"
+                    : q.type === "COMPLEX_MULTIPLE_CHOICE"
+                    ? "Pilihan Ganda Kompleks (>1 Benar)"
                     : q.type === "TRUE_FALSE"
                     ? "Benar / Salah"
                     : "Uraian / Esai"}
@@ -1437,12 +1450,14 @@ Jawaban: B`,
               </div>
             )}
 
-            {/* MULTIPLE CHOICE: Editable Options with Image Upload, Delete & Clickable Radio Key */}
-            {q.type === "MULTIPLE_CHOICE" && (
+            {/* MULTIPLE CHOICE / COMPLEX MULTIPLE CHOICE: Editable Options with Image Upload, Delete & Clickable Key */}
+            {(q.type === "MULTIPLE_CHOICE" || q.type === "COMPLEX_MULTIPLE_CHOICE") && (
               <div className="space-y-2.5 pt-1">
                 <div className="flex items-center justify-between gap-2">
                   <label className="block text-xs font-semibold text-muted-foreground">
-                    Pilihan Jawaban & Kunci Benar (Klik huruf opsi untuk kunci, ikon gambar untuk foto, ikon sampah untuk hapus)
+                    {q.type === "COMPLEX_MULTIPLE_CHOICE"
+                      ? "Pilihan Ganda Kompleks (Klik beberapa huruf opsi untuk memilih > 1 kunci jawaban benar)"
+                      : "Pilihan Jawaban & Kunci Benar (Klik huruf opsi untuk kunci, ikon gambar untuk foto, ikon sampah untuk hapus)"}
                   </label>
                   {(q.options?.length || 0) < 6 && (
                     <Button
@@ -1642,6 +1657,14 @@ Jawaban: B`,
                   title="Sisipkan Pilihan Ganda tepat di bawah soal ini"
                 >
                   + PG
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddQuestion("COMPLEX_MULTIPLE_CHOICE", idx)}
+                  className="px-2 py-1 rounded-lg border border-violet-200 bg-violet-50/70 hover:bg-violet-100 text-violet-700 font-semibold text-[11px] transition-colors cursor-pointer"
+                  title="Sisipkan Pilihan Ganda Kompleks (>1 jawaban benar) di bawah soal ini"
+                >
+                  + PG Kompleks
                 </button>
                 <button
                   type="button"

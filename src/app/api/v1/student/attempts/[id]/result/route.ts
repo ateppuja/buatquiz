@@ -86,6 +86,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
             })),
             studentAnswer: {
               selectedOptionId: ans?.selectedOptionId || null,
+              selectedOptionIds: ans?.selectedOptionIds ? (() => { try { return JSON.parse(ans.selectedOptionIds); } catch { return []; } })() : [],
               selectedOptionText: ans?.selectedOption?.optionText || null,
               answerText: ans?.answerText || null,
               awardedPoints: ans?.awardedPoints ?? null,

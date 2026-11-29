@@ -54,10 +54,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       );
     }
 
-    // Check that all PG and BS questions have at least 1 correct option
+    // Check that all PG, PG Kompleks, and BS questions have at least 1 correct option
     for (let i = 0; i < exam.questions.length; i++) {
       const q = exam.questions[i];
-      if (q.type === "MULTIPLE_CHOICE" || q.type === "TRUE_FALSE") {
+      if (q.type === "MULTIPLE_CHOICE" || q.type === "COMPLEX_MULTIPLE_CHOICE" || q.type === "TRUE_FALSE") {
         const hasCorrect = q.options.some((o) => o.isCorrect);
         if (!hasCorrect) {
           return NextResponse.json(
@@ -65,7 +65,13 @@ export async function POST(req: Request, { params }: { params: { id: string } })
               success: false,
               error: {
                 code: "INVALID_KEY",
-                message: `Soal nomor ${i + 1} (${q.type === "MULTIPLE_CHOICE" ? "Pilihan Ganda" : "Benar/Salah"}) belum memiliki kunci jawaban.`,
+                message: `Soal nomor ${i + 1} (${
+                  q.type === "MULTIPLE_CHOICE"
+                    ? "Pilihan Ganda"
+                    : q.type === "COMPLEX_MULTIPLE_CHOICE"
+                    ? "Pilihan Ganda Kompleks"
+                    : "Benar/Salah"
+                }) belum memiliki kunci jawaban.`,
               },
             },
             { status: 400 }

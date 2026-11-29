@@ -91,7 +91,7 @@ export default function PrintExamPage() {
     );
   }
 
-  const mcqQuestions = (exam.questions || []).filter((q: any) => q.type === "MULTIPLE_CHOICE");
+  const mcqQuestions = (exam.questions || []).filter((q: any) => q.type === "MULTIPLE_CHOICE" || q.type === "COMPLEX_MULTIPLE_CHOICE");
   const tfQuestions = (exam.questions || []).filter((q: any) => q.type === "TRUE_FALSE");
   const essayQuestions = (exam.questions || []).filter((q: any) => q.type === "ESSAY");
   const totalPoints = (exam.questions || []).reduce((acc: number, q: any) => acc + (parseFloat(q.points) || 0), 0);
@@ -516,6 +516,11 @@ export default function PrintExamPage() {
                         <div className="flex-1 space-y-1.5">
                           <div className="font-normal text-justify whitespace-pre-line leading-snug">
                             <MathRenderer content={q.questionText} />
+                            {q.type === "COMPLEX_MULTIPLE_CHOICE" && (
+                              <span className="block text-[10px] font-bold italic text-slate-700 mt-0.5">
+                                *(Pilihan Ganda Kompleks: Pilih lebih dari satu jawaban yang benar)
+                              </span>
+                            )}
                           </div>
 
                           {q.questionImage && (

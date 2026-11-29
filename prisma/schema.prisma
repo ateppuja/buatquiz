@@ -304,9 +304,10 @@ model Answer {
   attempt          ExamAttempt     @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   questionId       String
   question         Question        @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  selectedOptionId String?
-  selectedOption   QuestionOption? @relation(fields: [selectedOptionId], references: [id], onDelete: SetNull)
-  answerText       String?         // For Essay
+  selectedOptionId  String?
+  selectedOption    QuestionOption? @relation(fields: [selectedOptionId], references: [id], onDelete: SetNull)
+  selectedOptionIds String?         // JSON array of option IDs for COMPLEX_MULTIPLE_CHOICE
+  answerText        String?         // For Essay
   awardedPoints    Float?
   feedback         String?         // Teacher feedback for essay
   revision         Int             @default(1)

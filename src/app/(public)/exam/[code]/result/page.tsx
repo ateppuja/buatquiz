@@ -223,9 +223,17 @@ export default function ExamResultPage() {
 
             {questionReview.map((q: any, idx: number) => {
               const isEssay = q.type === "ESSAY";
+              const isComplex = q.type === "COMPLEX_MULTIPLE_CHOICE";
+              const selectedIds: string[] = Array.isArray(q.studentAnswer?.selectedOptionIds)
+                ? q.studentAnswer.selectedOptionIds
+                : [];
               const studentOpt = q.options?.find((o: any) => o.id === q.studentAnswer.selectedOptionId);
-              const correctOpt = q.options?.find((o: any) => o.isCorrect);
-              const isCorrect = studentOpt?.isCorrect;
+              const correctIds = (q.options || []).filter((o: any) => o.isCorrect).map((o: any) => o.id);
+              const isCorrect = isComplex
+                ? selectedIds.length > 0 &&
+                  selectedIds.length === correctIds.length &&
+                  selectedIds.every((id: string) => correctIds.includes(id))
+                : Boolean(studentOpt?.isCorrect);
 
               return (
                 <div key={q.id} className="bg-white/95 backdrop-blur-md rounded-3xl shadow-md border-2 border-white p-5 sm:p-6">
@@ -288,7 +296,9 @@ export default function ExamResultPage() {
                   {!isEssay && (
                     <div className="space-y-2 mb-4">
                       {q.options.map((opt: any) => {
-                        const isStudentChoice = opt.id === q.studentAnswer.selectedOptionId;
+                        const isStudentChoice = isComplex
+                          ? selectedIds.includes(opt.id)
+                          : opt.id === q.studentAnswer.selectedOptionId;
                         const isThisCorrect = opt.isCorrect;
 
                         return (

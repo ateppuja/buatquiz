@@ -169,7 +169,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     for (let i = 0; i < orderedQuestions.length; i++) {
       const q = orderedQuestions[i];
       let optionOrder = q.options.map((o) => o.id);
-      if (exam.shuffleOptions && q.type === "MULTIPLE_CHOICE") {
+      if (exam.shuffleOptions && (q.type === "MULTIPLE_CHOICE" || q.type === "COMPLEX_MULTIPLE_CHOICE")) {
         optionOrder = shuffleArray(optionOrder);
       }
 

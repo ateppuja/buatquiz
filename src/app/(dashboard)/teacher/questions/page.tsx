@@ -145,6 +145,8 @@ export default function TeacherQuestionsBankPage() {
                   <Badge variant="outline" className="text-xs font-bold">
                     {q.type === "MULTIPLE_CHOICE"
                       ? "Pilihan Ganda"
+                      : q.type === "COMPLEX_MULTIPLE_CHOICE"
+                      ? "PG Kompleks (>1 Benar)"
                       : q.type === "TRUE_FALSE"
                       ? "Benar / Salah"
                       : "Esai"}

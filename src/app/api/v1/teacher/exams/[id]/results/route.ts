@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isComplexMultipleChoiceCorrect, parseSelectedOptionIds } from "@/lib/scoring";
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   try {
@@ -100,8 +101,17 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
         tabSwitchCount: att.tabSwitchCount || 0,
         answers: att.answers.map((a) => {
           const isMcqOrTf = a.question.type === "MULTIPLE_CHOICE" || a.question.type === "TRUE_FALSE";
+          const isComplex = a.question.type === "COMPLEX_MULTIPLE_CHOICE";
+          const fullQ = exam.questions.find((eq) => eq.id === a.questionId);
+          const selectedOptionIds = parseSelectedOptionIds(a.selectedOptionIds);
+          const selectedOptionKeys = isComplex && fullQ
+            ? fullQ.options.filter((o) => selectedOptionIds.includes(o.id)).map((o) => o.optionKey)
+            : [];
+
           const isCorrect = isMcqOrTf
             ? (a.selectedOptionId ? Boolean(a.selectedOption?.isCorrect) : false)
+            : isComplex && fullQ
+            ? (selectedOptionIds.length > 0 ? isComplexMultipleChoiceCorrect(fullQ.options, selectedOptionIds) : false)
             : (a.awardedPoints !== null && a.awardedPoints !== undefined ? a.awardedPoints > 0 : null);
 
           return {
@@ -112,6 +122,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
             questionImage: a.question.questionImage,
             points: a.question.points,
             selectedOptionId: a.selectedOptionId,
+            selectedOptionIds,
+            selectedOptionKeys,
             selectedOptionKey: a.selectedOption?.optionKey || null,
             selectedOptionText: a.selectedOption?.optionText || null,
             isCorrect,

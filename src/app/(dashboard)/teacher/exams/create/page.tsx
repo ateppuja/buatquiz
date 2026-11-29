@@ -564,7 +564,7 @@ Jawaban: B`,
     }
   };
 
-  const addQuestion = (type: "MULTIPLE_CHOICE" | "TRUE_FALSE" | "ESSAY" = "MULTIPLE_CHOICE", insertAfterIndex?: number) => {
+  const addQuestion = (type: "MULTIPLE_CHOICE" | "COMPLEX_MULTIPLE_CHOICE" | "TRUE_FALSE" | "ESSAY" = "MULTIPLE_CHOICE", insertAfterIndex?: number) => {
     const newCount = questions.length + 1;
     const initialPoints = pointWeightMode === "AUTO_100" ? Number((100 / newCount).toFixed(2)) : 1;
 
@@ -575,7 +575,7 @@ Jawaban: B`,
       points: initialPoints,
       explanation: "",
       options:
-        type === "MULTIPLE_CHOICE"
+        type === "MULTIPLE_CHOICE" || type === "COMPLEX_MULTIPLE_CHOICE"
           ? [
               { key: "A", text: "", isCorrect: false },
               { key: "B", text: "", isCorrect: false },
@@ -685,9 +685,10 @@ Jawaban: B`,
 
   const setCorrectOption = (qIndex: number, optIndex: number) => {
     const updated = [...questions];
+    const isComplex = updated[qIndex].type === "COMPLEX_MULTIPLE_CHOICE";
     updated[qIndex].options = updated[qIndex].options.map((o: any, idx: number) => ({
       ...o,
-      isCorrect: idx === optIndex,
+      isCorrect: isComplex ? (idx === optIndex ? !o.isCorrect : Boolean(o.isCorrect)) : idx === optIndex,
     }));
     setQuestions(updated);
   };
@@ -1272,6 +1273,16 @@ Jawaban: B`,
                 <Button
                   size="sm"
                   variant="outline"
+                  onClick={() => addQuestion("COMPLEX_MULTIPLE_CHOICE")}
+                  className="gap-1 text-xs font-bold border-violet-300 bg-violet-50/70 text-violet-800 hover:bg-violet-100"
+                  title="Pilihan Ganda Kompleks (Jawaban benar bisa lebih dari satu)"
+                >
+                  <Plus className="h-3.5 w-3.5 text-violet-600" />
+                  <span>+ PG Kompleks</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
                   onClick={() => addQuestion("TRUE_FALSE")}
                   className="gap-1 text-xs"
                 >
@@ -1468,6 +1479,8 @@ Jawaban: B`,
                     <Badge variant="outline" className="text-xs font-semibold">
                       {q.type === "MULTIPLE_CHOICE"
                         ? "Pilihan Ganda"
+                        : q.type === "COMPLEX_MULTIPLE_CHOICE"
+                        ? "Pilihan Ganda Kompleks (>1 Benar)"
                         : q.type === "TRUE_FALSE"
                         ? "Benar / Salah"
                         : "Esai / Uraian"}
@@ -1665,12 +1678,14 @@ Jawaban: B`,
                   </div>
                 )}
 
-                {/* Multiple Choice Options */}
-                {q.type === "MULTIPLE_CHOICE" && (
+                {/* Multiple Choice / Complex Multiple Choice Options */}
+                {(q.type === "MULTIPLE_CHOICE" || q.type === "COMPLEX_MULTIPLE_CHOICE") && (
                   <div className="space-y-2.5 pt-2">
                     <div className="flex items-center justify-between gap-2">
                       <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Pilihan Jawaban & Kunci Jawaban (Klik huruf untuk kunci, ikon gambar untuk foto, ikon sampah untuk hapus):
+                        {q.type === "COMPLEX_MULTIPLE_CHOICE"
+                          ? "Pilihan Ganda Kompleks (Klik beberapa huruf opsi untuk memilih > 1 kunci jawaban benar):"
+                          : "Pilihan Jawaban & Kunci Jawaban (Klik huruf untuk kunci, ikon gambar untuk foto, ikon sampah untuk hapus):"}
                       </label>
                       {(q.options?.length || 0) < 6 && (
                         <Button
@@ -1855,6 +1870,14 @@ Jawaban: B`,
                       title="Sisipkan Pilihan Ganda tepat di bawah soal ini"
                     >
                       + PG
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => addQuestion("COMPLEX_MULTIPLE_CHOICE", qIdx)}
+                      className="px-2 py-1 rounded-lg border border-violet-200 bg-violet-50/70 hover:bg-violet-100 text-violet-700 font-semibold text-[11px] transition-colors cursor-pointer"
+                      title="Sisipkan Pilihan Ganda Kompleks (>1 jawaban benar) di bawah soal ini"
+                    >
+                      + PG Kompleks
                     </button>
                     <button
                       type="button"

@@ -52,7 +52,7 @@ interface Option {
 interface Question {
   id: string;
   number: number;
-  type: "MULTIPLE_CHOICE" | "TRUE_FALSE" | "ESSAY";
+  type: "MULTIPLE_CHOICE" | "COMPLEX_MULTIPLE_CHOICE" | "TRUE_FALSE" | "ESSAY";
   questionText: string;
   questionImage?: string | null;
   points: number;
@@ -79,8 +79,8 @@ export default function ExamAttemptPage() {
   // Active filter category: 'ALL' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'ESSAY' | 'FLAGGED'
   const [activeFilter, setActiveFilter] = useState<string>("ALL");
 
-  // Answers state: { [questionId]: { selectedOptionId?: string; answerText?: string; revision: number } }
-  const [answers, setAnswers] = useState<Record<string, { selectedOptionId: string | null; answerText: string | null; revision: number }>>({});
+  // Answers state: { [questionId]: { selectedOptionId?: string; selectedOptionIds?: string[]; answerText?: string; revision: number } }
+  const [answers, setAnswers] = useState<Record<string, { selectedOptionId: string | null; selectedOptionIds?: string[]; answerText: string | null; revision: number }>>({});
   // Flagged questions for review
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
 
@@ -353,7 +353,7 @@ export default function ExamAttemptPage() {
   // 3. Save Answer to Server
   const saveAnswerToServer = async (
     questionId: string,
-    payload: { selectedOptionId?: string | null; answerText?: string | null; revision: number }
+    payload: { selectedOptionId?: string | null; selectedOptionIds?: string[]; answerText?: string | null; revision: number }
   ) => {
     if (!attemptData?.attempt?.id) return;
     setSaveStatus("saving");
@@ -420,6 +420,35 @@ export default function ExamAttemptPage() {
     setAnswers(updated);
     answersRef.current = updated;
     saveAnswerToServer(q.id, { selectedOptionId: optionId, revision: nextRevision });
+  };
+
+  // 4b. Handle Multi-Select Option Toggle (COMPLEX_MULTIPLE_CHOICE)
+  const handleToggleComplexOption = (optionId: string) => {
+    const q = questions[currentIdx];
+    if (!q) return;
+
+    sounds.playSelect();
+
+    const currentAnswer = answers[q.id] || { selectedOptionId: null, selectedOptionIds: [], answerText: null, revision: 0 };
+    const currentIds = currentAnswer.selectedOptionIds || [];
+    const nextIds = currentIds.includes(optionId)
+      ? currentIds.filter((id) => id !== optionId)
+      : [...currentIds, optionId];
+    const nextRevision = (currentAnswer.revision || 0) + 1;
+
+    const updated = {
+      ...answers,
+      [q.id]: {
+        selectedOptionId: null,
+        selectedOptionIds: nextIds,
+        answerText: null,
+        revision: nextRevision,
+      },
+    };
+
+    setAnswers(updated);
+    answersRef.current = updated;
+    saveAnswerToServer(q.id, { selectedOptionIds: nextIds, revision: nextRevision });
   };
 
   // 5. Handle Essay Text Change (Debounced 500ms for fast instant persistence)
@@ -558,7 +587,10 @@ export default function ExamAttemptPage() {
 
   // Answered questions count
   const answeredCount = Object.values(answers).filter(
-    (a) => Boolean(a.selectedOptionId) || (Boolean(a.answerText) && a.answerText!.trim().length > 0)
+    (a) =>
+      Boolean(a.selectedOptionId) ||
+      (Array.isArray(a.selectedOptionIds) && a.selectedOptionIds.length > 0) ||
+      (Boolean(a.answerText) && a.answerText!.trim().length > 0)
   ).length;
   const unansweredCount = questions.length - answeredCount;
   const flaggedCount = Object.values(flagged).filter(Boolean).length;
@@ -573,6 +605,7 @@ export default function ExamAttemptPage() {
 
   // Category counts
   const mcqCount = questions.filter((q) => q.type === "MULTIPLE_CHOICE").length;
+  const pgComplexCount = questions.filter((q) => q.type === "COMPLEX_MULTIPLE_CHOICE").length;
   const tfCount = questions.filter((q) => q.type === "TRUE_FALSE").length;
   const essayCount = questions.filter((q) => q.type === "ESSAY").length;
 
@@ -789,6 +822,21 @@ export default function ExamAttemptPage() {
                 </button>
               )}
 
+              {pgComplexCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveFilter("COMPLEX_MULTIPLE_CHOICE")}
+                  className={cn(
+                    "px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-sm transition-all whitespace-nowrap",
+                    activeFilter === "COMPLEX_MULTIPLE_CHOICE"
+                      ? "bg-white text-slate-800 shadow-md scale-105"
+                      : "bg-white/40 hover:bg-white/60 text-white font-medium"
+                  )}
+                >
+                  PG Kompleks ({pgComplexCount})
+                </button>
+              )}
+
               {tfCount > 0 && (
                 <button
                   type="button"
@@ -888,6 +936,8 @@ export default function ExamAttemptPage() {
                       <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
                         {currentQ.type === "MULTIPLE_CHOICE"
                           ? "Pilihan Ganda"
+                          : currentQ.type === "COMPLEX_MULTIPLE_CHOICE"
+                          ? "Pilihan Ganda Kompleks (>1 Benar)"
                           : currentQ.type === "TRUE_FALSE"
                           ? "Benar / Salah"
                           : "Uraian / Esai"}
@@ -960,6 +1010,65 @@ export default function ExamAttemptPage() {
                         alt="Ilustrasi Soal"
                         className="w-full h-auto object-contain max-h-72"
                       />
+                    </div>
+                  )}
+
+                  {/* COMPLEX MULTIPLE CHOICE: Multi-Select Checkboxes */}
+                  {currentQ.type === "COMPLEX_MULTIPLE_CHOICE" && (
+                    <div className="space-y-3 mt-4">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-violet-50 border border-violet-200 text-violet-800 text-xs font-bold">
+                        <span>☑️ Pilih lebih dari satu jawaban yang benar</span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+                        {currentQ.options.map((opt) => {
+                          const isSelected = (currentAns?.selectedOptionIds || []).includes(opt.id);
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => handleToggleComplexOption(opt.id)}
+                              className={cn(
+                                "w-full flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all duration-200 active:scale-98 cursor-pointer shadow-sm group",
+                                isSelected
+                                  ? "bg-violet-600 hover:bg-violet-700 border-violet-700 text-white shadow-lg scale-[1.01] ring-4 ring-violet-500/25"
+                                  : "bg-violet-50/70 hover:bg-violet-100/80 border-violet-200 text-slate-800"
+                              )}
+                            >
+                              <div
+                                className={cn(
+                                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-black text-sm uppercase shadow-sm transition-all border-2",
+                                  isSelected
+                                    ? "bg-white text-violet-700 border-white"
+                                    : "bg-white text-violet-700 border-violet-200 group-hover:scale-105"
+                                )}
+                              >
+                                {isSelected ? "✓" : opt.key}
+                              </div>
+                              <div className="flex-1 flex flex-col gap-2 text-left">
+                                {opt.text && (
+                                  <span
+                                    className={cn(
+                                      "text-sm sm:text-base font-semibold leading-relaxed",
+                                      isSelected ? "text-white" : "text-slate-800"
+                                    )}
+                                  >
+                                    <MathRenderer content={opt.text} />
+                                  </span>
+                                )}
+                                {opt.image && (
+                                  <div className="rounded-xl overflow-hidden bg-white p-1.5 border border-slate-200/80 inline-block max-w-[220px]">
+                                    <img
+                                      src={opt.image}
+                                      alt={`Pilihan ${opt.key}`}
+                                      className="max-h-36 w-auto object-contain rounded-lg"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 
@@ -1148,12 +1257,14 @@ export default function ExamAttemptPage() {
                   const ans = answers[q.id];
                   const isAnswered =
                     Boolean(ans?.selectedOptionId) ||
+                    (Array.isArray(ans?.selectedOptionIds) && ans.selectedOptionIds.length > 0) ||
                     (Boolean(ans?.answerText) && ans.answerText!.trim().length > 0);
                   const isFlag = Boolean(flagged[q.id]);
                   const isCurrent = idx === currentIdx;
 
                   // Filter check
                   if (activeFilter === "MULTIPLE_CHOICE" && q.type !== "MULTIPLE_CHOICE") return null;
+                  if (activeFilter === "COMPLEX_MULTIPLE_CHOICE" && q.type !== "COMPLEX_MULTIPLE_CHOICE") return null;
                   if (activeFilter === "TRUE_FALSE" && q.type !== "TRUE_FALSE") return null;
                   if (activeFilter === "ESSAY" && q.type !== "ESSAY") return null;
                   if (activeFilter === "FLAGGED" && !isFlag) return null;
@@ -1223,6 +1334,7 @@ export default function ExamAttemptPage() {
             const ans = answers[q.id];
             const isAnswered =
               Boolean(ans?.selectedOptionId) ||
+              (Array.isArray(ans?.selectedOptionIds) && ans.selectedOptionIds.length > 0) ||
               (Boolean(ans?.answerText) && ans.answerText!.trim().length > 0);
             const isFlag = Boolean(flagged[q.id]);
             const isCurrent = idx === currentIdx;

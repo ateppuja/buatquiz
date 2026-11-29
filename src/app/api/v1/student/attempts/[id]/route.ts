@@ -146,10 +146,18 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
       };
     });
 
-    const answerMap: Record<string, { selectedOptionId: string | null; answerText: string | null; revision: number }> = {};
+    const answerMap: Record<string, { selectedOptionId: string | null; selectedOptionIds?: string[]; answerText: string | null; revision: number }> = {};
     attempt.answers.forEach((a) => {
+      let parsedIds: string[] = [];
+      if (a.selectedOptionIds) {
+        try {
+          const p = JSON.parse(a.selectedOptionIds);
+          if (Array.isArray(p)) parsedIds = p;
+        } catch {}
+      }
       answerMap[a.questionId] = {
         selectedOptionId: a.selectedOptionId,
+        selectedOptionIds: parsedIds,
         answerText: a.answerText,
         revision: a.revision,
       };
