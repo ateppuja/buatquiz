@@ -53,6 +53,7 @@ export default function EditExamPage() {
   const [gradingMethod, setGradingMethod] = useState("HIGHEST");
   const [resultVisibility, setResultVisibility] = useState("MANUAL");
   const [examMode, setExamMode] = useState(false);
+  const [cameraProctoring, setCameraProctoring] = useState(true);
   const [pointWeightMode, setPointWeightMode] = useState<"AUTO_100" | "CUSTOM">("AUTO_100");
   const [questions, setQuestions] = useState<any[]>([]);
   const [passages, setPassages] = useState<any[]>([]);
@@ -348,6 +349,7 @@ Jawaban: B`,
       setGradingMethod(ex.gradingMethod);
       setResultVisibility(ex.resultVisibility);
       setExamMode(Boolean(ex.examMode));
+      setCameraProctoring(ex.cameraProctoring !== undefined ? Boolean(ex.cameraProctoring) : true);
 
       // Normalize questions & options structure for easy inline editing
       const normalizedQ = (ex.questions || []).map((q: any) => ({
@@ -552,6 +554,7 @@ Jawaban: B`,
           gradingMethod,
           resultVisibility,
           examMode,
+          cameraProctoring,
         }),
       });
 
@@ -1004,8 +1007,8 @@ Jawaban: B`,
             </p>
           </div>
 
-          {/* Mode Ujian Toggle */}
-          <div className="sm:col-span-2 pt-2">
+          {/* Mode Ujian & Kamera Pengawas Toggles */}
+          <div className="sm:col-span-2 pt-2 grid grid-cols-1 md:grid-cols-2 gap-3">
             <label className="flex items-center gap-3 cursor-pointer p-3.5 rounded-2xl border-2 border-amber-200 bg-amber-50/60 hover:bg-amber-50 transition-colors">
               <input
                 type="checkbox"
@@ -1015,10 +1018,27 @@ Jawaban: B`,
               />
               <div>
                 <span className="text-xs font-black text-amber-950 block">
-                  🛡️ Aktifkan Mode Ujian (Peringatan Pindah Tab)
+                  🛡️ Mode Ujian (Peringatan Pindah Tab)
                 </span>
                 <span className="text-[11px] font-medium text-amber-800">
-                  Menampilkan peringatan otomatis jika siswa berpindah tab atau keluar dari halaman ujian saat sedang mengerjakan soal, serta mencatat jumlah perpindahan tab di rekap guru.
+                  Menampilkan peringatan jika siswa berpindah tab saat mengerjakan & mencatat pelanggaran.
+                </span>
+              </div>
+            </label>
+
+            <label className="flex items-center gap-3 cursor-pointer p-3.5 rounded-2xl border-2 border-sky-200 bg-sky-50/60 hover:bg-sky-50 transition-colors">
+              <input
+                type="checkbox"
+                checked={cameraProctoring}
+                onChange={(e) => setCameraProctoring(e.target.checked)}
+                className="h-4 w-4 rounded border-sky-400 text-sky-600 focus:ring-sky-500"
+              />
+              <div>
+                <span className="text-xs font-black text-sky-950 block">
+                  📷 Kamera Pengawas Siswa (Live Camera)
+                </span>
+                <span className="text-[11px] font-medium text-sky-800">
+                  Kamera siswa otomatis menyala dan tampil di layar selama mengerjakan soal.
                 </span>
               </div>
             </label>

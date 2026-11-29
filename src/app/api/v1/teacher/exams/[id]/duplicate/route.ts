@@ -85,6 +85,7 @@ export async function POST(
         navigationMode: originalExam.navigationMode,
         showAnswerKey: originalExam.showAnswerKey,
         examMode: originalExam.examMode,
+        cameraProctoring: originalExam.cameraProctoring,
         pin: originalExam.pin,
         status: "DRAFT",
       },

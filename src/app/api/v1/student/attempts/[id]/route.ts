@@ -169,6 +169,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
           timeRemainingSeconds,
           navigationMode: attempt.exam.navigationMode,
           examMode: Boolean(attempt.exam.examMode),
+          cameraProctoring: Boolean(attempt.exam.cameraProctoring),
           tabSwitchCount: attempt.tabSwitchCount || 0,
         },
         exam: {

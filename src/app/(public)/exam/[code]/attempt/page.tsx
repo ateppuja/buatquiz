@@ -30,6 +30,10 @@ import {
   Flag,
   BookOpen,
   ShieldAlert,
+  Camera,
+  CameraOff,
+  Minimize2,
+  Maximize2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -101,6 +105,13 @@ export default function ExamAttemptPage() {
   const [showMobileGrid, setShowMobileGrid] = useState(false);
   const [showTabWarningDialog, setShowTabWarningDialog] = useState(false);
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
+
+  // Camera Proctoring states
+  const [cameraStatus, setCameraStatus] = useState<"idle" | "active" | "denied" | "unsupported">("idle");
+  const [cameraErrorMsg, setCameraErrorMsg] = useState("");
+  const [isCameraMinimized, setIsCameraMinimized] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
 
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastViolationAtRef = useRef<number>(0);
@@ -228,6 +239,73 @@ export default function ExamAttemptPage() {
       window.removeEventListener("blur", handleWindowBlur);
     };
   }, [attemptData, isSubmitting, showCelebration, showTimeExpiredDialog]);
+
+  // Camera Proctoring: Nyalakan & tampilkan kamera siswa selama ujian berlangsung
+  const startCamera = useCallback(async () => {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setCameraStatus("unsupported");
+      setCameraErrorMsg("Browser tidak mendukung akses kamera.");
+      return;
+    }
+
+    try {
+      // Stop existing tracks before starting a new stream
+      if (cameraStreamRef.current) {
+        cameraStreamRef.current.getTracks().forEach((t) => t.stop());
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
+        audio: false,
+      });
+
+      cameraStreamRef.current = stream;
+      setCameraStatus("active");
+      setCameraErrorMsg("");
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (err: any) {
+      setCameraStatus("denied");
+      if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
+        setCameraErrorMsg("Izin kamera ditolak. Mohon izinkan akses kamera di browser.");
+      } else if (err?.name === "NotFoundError") {
+        setCameraErrorMsg("Kamera tidak ditemukan pada perangkat ini.");
+      } else {
+        setCameraErrorMsg("Kamera tidak dapat diakses.");
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const isCameraEnabled = Boolean(attemptData?.attempt?.cameraProctoring);
+    const isActive = attemptData?.attempt?.status === "IN_PROGRESS";
+
+    if (!isCameraEnabled || !isActive || isSubmitting || showCelebration || showTimeExpiredDialog) {
+      if (cameraStreamRef.current) {
+        cameraStreamRef.current.getTracks().forEach((t) => t.stop());
+        cameraStreamRef.current = null;
+      }
+      return;
+    }
+
+    startCamera();
+
+    return () => {
+      if (cameraStreamRef.current) {
+        cameraStreamRef.current.getTracks().forEach((t) => t.stop());
+        cameraStreamRef.current = null;
+      }
+    };
+  }, [attemptData, isSubmitting, showCelebration, showTimeExpiredDialog, startCamera]);
+
+  // Re-attach stream when expanding from minimized state
+  useEffect(() => {
+    if (!isCameraMinimized && cameraStatus === "active" && videoRef.current && cameraStreamRef.current) {
+      videoRef.current.srcObject = cameraStreamRef.current;
+    }
+  }, [isCameraMinimized, cameraStatus]);
 
   // 2. Server-Synced Countdown Timer
   useEffect(() => {
@@ -1353,6 +1431,87 @@ export default function ExamAttemptPage() {
           </Button>
         </DialogFooter>
       </Dialog>
+
+      {/* 📷 LIVE CAMERA PROCTORING FLOATING WIDGET */}
+      {attemptData?.attempt?.cameraProctoring &&
+        attemptData?.attempt?.status === "IN_PROGRESS" &&
+        !showCelebration &&
+        !showTimeExpiredDialog && (
+          <div className="fixed bottom-4 right-4 z-40">
+            {isCameraMinimized ? (
+              <button
+                type="button"
+                onClick={() => setIsCameraMinimized(false)}
+                className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-900/90 text-white text-xs font-bold shadow-xl border border-slate-700 hover:bg-slate-800 transition-all cursor-pointer backdrop-blur-md"
+                title="Tampilkan pratinjau kamera"
+              >
+                <span
+                  className={cn(
+                    "h-2.5 w-2.5 rounded-full",
+                    cameraStatus === "active" ? "bg-emerald-400 animate-pulse" : "bg-rose-500"
+                  )}
+                />
+                <Camera className="h-3.5 w-3.5" />
+                <span>Kamera {cameraStatus === "active" ? "Aktif" : "Mati"}</span>
+                <Maximize2 className="h-3 w-3 text-slate-400" />
+              </button>
+            ) : (
+              <div className="w-40 sm:w-48 rounded-2xl overflow-hidden bg-slate-950 text-white shadow-2xl border-2 border-white/80 ring-2 ring-slate-900/20">
+                {/* Header Bar */}
+                <div className="flex items-center justify-between px-2.5 py-1.5 bg-slate-900/95 border-b border-slate-800 text-[10px] font-bold">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={cn(
+                        "h-2 w-2 rounded-full shrink-0",
+                        cameraStatus === "active" ? "bg-rose-500 animate-pulse" : "bg-amber-500"
+                      )}
+                    />
+                    <span className="truncate">
+                      {cameraStatus === "active" ? "Kamera Aktif" : "Kamera Pengawas"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsCameraMinimized(true)}
+                    className="p-0.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+                    title="Perkecil tampilan kamera"
+                  >
+                    <Minimize2 className="h-3 w-3" />
+                  </button>
+                </div>
+
+                {/* Video / Fallback Area */}
+                <div className="relative aspect-[4/3] bg-slate-900 flex items-center justify-center">
+                  {cameraStatus === "active" ? (
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="w-full h-full object-cover scale-x-[-1]"
+                    />
+                  ) : (
+                    <div className="p-2.5 text-center space-y-1.5">
+                      <CameraOff className="h-5 w-5 text-rose-400 mx-auto" />
+                      <p className="text-[10px] text-slate-300 leading-tight">
+                        {cameraErrorMsg || "Menyalakan kamera..."}
+                      </p>
+                      {cameraStatus === "denied" && (
+                        <button
+                          type="button"
+                          onClick={startCamera}
+                          className="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          Aktifkan Kamera
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
     </div>
   );
 }

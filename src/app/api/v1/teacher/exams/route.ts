@@ -74,6 +74,7 @@ export async function POST(req: Request) {
       navigationMode,
       showAnswerKey,
       examMode,
+      cameraProctoring,
       pin,
     } = body;
 
@@ -120,6 +121,7 @@ export async function POST(req: Request) {
         navigationMode: navigationMode || "FREE",
         showAnswerKey: Boolean(showAnswerKey),
         examMode: Boolean(examMode),
+        cameraProctoring: cameraProctoring !== undefined ? Boolean(cameraProctoring) : true,
         pin: pin || null,
         status: "DRAFT",
       },

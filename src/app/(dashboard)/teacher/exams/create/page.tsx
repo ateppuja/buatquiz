@@ -90,6 +90,7 @@ export default function CreateExamWizardPage() {
   const [navigationMode, setNavigationMode] = useState("FREE");
   const [showAnswerKey, setShowAnswerKey] = useState(false);
   const [examMode, setExamMode] = useState(true);
+  const [cameraProctoring, setCameraProctoring] = useState(true);
   const [pin, setPin] = useState("");
 
   // Import file state
@@ -827,6 +828,7 @@ Jawaban: B`,
           navigationMode,
           showAnswerKey,
           examMode,
+          cameraProctoring,
           pin: pin.trim() || undefined,
         }),
       });
@@ -2066,6 +2068,23 @@ Jawaban: B`,
                   </span>
                   <span className="text-xs text-amber-800 dark:text-amber-300">
                     Jika siswa berpindah tab atau keluar dari jendela ujian saat mengerjakan, sistem akan menampilkan peringatan & mencatat jumlah pelanggaran.
+                  </span>
+                </div>
+              </label>
+
+              <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl border border-sky-200 bg-sky-50/60 dark:bg-sky-950/20">
+                <input
+                  type="checkbox"
+                  checked={cameraProctoring}
+                  onChange={(e) => setCameraProctoring(e.target.checked)}
+                  className="h-4 w-4 rounded border-sky-400 text-sky-600 focus:ring-sky-500"
+                />
+                <div>
+                  <span className="text-sm font-bold text-sky-950 dark:text-sky-200 block">
+                    📷 Kamera Pengawas Siswa (Live Camera)
+                  </span>
+                  <span className="text-xs text-sky-800 dark:text-sky-300">
+                    Kamera depan siswa otomatis menyala dan tampil di layar selama mengerjakan soal ujian.
                   </span>
                 </div>
               </label>

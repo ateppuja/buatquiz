@@ -113,6 +113,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       navigationMode,
       showAnswerKey,
       examMode,
+      cameraProctoring,
       pin,
     } = body;
 
@@ -138,6 +139,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     if (navigationMode) updateData.navigationMode = navigationMode;
     if (showAnswerKey !== undefined) updateData.showAnswerKey = Boolean(showAnswerKey);
     if (examMode !== undefined) updateData.examMode = Boolean(examMode);
+    if (cameraProctoring !== undefined) updateData.cameraProctoring = Boolean(cameraProctoring);
     if (pin !== undefined) updateData.pin = pin || null;
 
     const updated = await prisma.exam.update({

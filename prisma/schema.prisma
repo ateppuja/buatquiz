@@ -166,6 +166,7 @@ model Exam {
   navigationMode   String    @default("FREE")    // FREE, SEQUENTIAL
   showAnswerKey    Boolean   @default(false)
   examMode         Boolean   @default(false)   // Strict exam mode: warn & log tab switches
+  cameraProctoring Boolean   @default(true)    // Turn on & display student webcam during exam
   pin              String?   // Optional exam-level PIN
   status           String    @default("DRAFT")   // DRAFT, PUBLISHED, CLOSED
   publishedAt      DateTime?
