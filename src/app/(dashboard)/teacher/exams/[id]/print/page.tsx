@@ -558,9 +558,21 @@ export default function PrintExamPage() {
                               <span className="font-bold shrink-0">
                                 {printMode === "TEACHER_KEY" && isCorrect ? `[✓ ${optKey}]` : `(${optKey})`}
                               </span>
-                              <span className="flex-1 leading-snug">
-                                <MathRenderer content={opt.optionText || opt.text} />
-                              </span>
+                              <div className="flex-1 leading-snug space-y-1">
+                                {(opt.optionText || opt.text) && (
+                                  <span className="block">
+                                    <MathRenderer content={opt.optionText || opt.text} />
+                                  </span>
+                                )}
+                                {(opt.optionImage || opt.image) && (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img
+                                    src={opt.optionImage || opt.image}
+                                    alt={`Pilihan ${optKey}`}
+                                    className="max-h-24 max-w-full rounded border border-slate-300 object-contain print:border-black"
+                                  />
+                                )}
+                              </div>
                               {printMode === "TEACHER_KEY" && isCorrect && (
                                 <span className="text-[9px] uppercase tracking-wider font-black text-emerald-800 print:text-black shrink-0">
                                   KUNCI

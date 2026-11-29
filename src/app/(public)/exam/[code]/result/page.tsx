@@ -303,13 +303,24 @@ export default function ExamResultPage() {
                                 : "border-slate-100 bg-slate-50/60 text-slate-600"
                             )}
                           >
-                            <span className="flex items-center gap-2.5">
+                            <span className="flex items-start gap-2.5 flex-1">
                               <span className="h-6 w-6 rounded-lg bg-white flex items-center justify-center font-bold text-slate-800 shadow-sm shrink-0">
                                 {opt.key}
                               </span>
-                              <span className="flex-1">
-                                <MathRenderer content={opt.text} />
-                              </span>
+                              <div className="flex-1 space-y-1.5">
+                                {opt.text && (
+                                  <span className="block">
+                                    <MathRenderer content={opt.text} />
+                                  </span>
+                                )}
+                                {opt.image && (
+                                  <img
+                                    src={opt.image}
+                                    alt={`Pilihan ${opt.key}`}
+                                    className="max-h-32 w-auto object-contain rounded-lg border border-slate-200 bg-white p-1"
+                                  />
+                                )}
+                              </div>
                             </span>
                             <div className="flex items-center gap-1.5 font-bold shrink-0 ml-2">
                               {isStudentChoice && <span className="text-rose-600">(Pilihan Anda)</span>}

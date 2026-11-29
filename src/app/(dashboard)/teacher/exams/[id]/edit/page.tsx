@@ -354,6 +354,7 @@ Jawaban: B`,
           ...opt,
           key: opt.optionKey || opt.key,
           text: opt.optionText || opt.text || "",
+          image: opt.optionImage || opt.image || null,
           isCorrect: Boolean(opt.isCorrect),
         })),
       }));
@@ -415,6 +416,58 @@ Jawaban: B`,
       const opts = [...updated[qIdx].options];
       opts[optIdx] = { ...opts[optIdx], text, optionText: text };
       updated[qIdx].options = opts;
+      return updated;
+    });
+  };
+
+  const updateOptionImage = (qIdx: number, optIdx: number, image: string | null) => {
+    setQuestions((prev) => {
+      const updated = [...prev];
+      const opts = [...updated[qIdx].options];
+      opts[optIdx] = { ...opts[optIdx], image, optionImage: image };
+      updated[qIdx].options = opts;
+      return updated;
+    });
+  };
+
+  const removeOption = (qIdx: number, optIdx: number) => {
+    setQuestions((prev) => {
+      const updated = [...prev];
+      const currentOpts = updated[qIdx].options || [];
+      if (currentOpts.length <= 2) {
+        toast.error("Pilihan ganda minimal harus memiliki 2 pilihan jawaban.");
+        return prev;
+      }
+      const wasCorrect = Boolean(currentOpts[optIdx]?.isCorrect);
+      const filtered = currentOpts
+        .filter((_: any, i: number) => i !== optIdx)
+        .map((o: any, i: number) => ({
+          ...o,
+          key: String.fromCharCode(65 + i),
+          optionKey: String.fromCharCode(65 + i),
+          isCorrect: wasCorrect && i === 0 ? true : Boolean(o.isCorrect),
+        }));
+      updated[qIdx] = { ...updated[qIdx], options: filtered };
+      return updated;
+    });
+  };
+
+  const addOption = (qIdx: number) => {
+    setQuestions((prev) => {
+      const updated = [...prev];
+      const currentOpts = updated[qIdx].options || [];
+      if (currentOpts.length >= 6) {
+        toast.info("Maksimal 6 pilihan jawaban (A - F).");
+        return prev;
+      }
+      const nextKey = String.fromCharCode(65 + currentOpts.length);
+      updated[qIdx] = {
+        ...updated[qIdx],
+        options: [
+          ...currentOpts,
+          { key: nextKey, optionKey: nextKey, text: "", image: null, isCorrect: false },
+        ],
+      };
       return updated;
     });
   };
@@ -520,6 +573,7 @@ Jawaban: B`,
               options: q.options?.map((o: any, oIdx: number) => ({
                 key: o.key || o.optionKey || String.fromCharCode(65 + oIdx),
                 text: o.text || o.optionText || "",
+                image: o.image || o.optionImage || null,
                 isCorrect: Boolean(o.isCorrect),
               })),
             }),
@@ -1340,17 +1394,32 @@ Jawaban: B`,
               </div>
             )}
 
-            {/* MULTIPLE CHOICE: 4 Editable Options with Clickable Radio Key */}
+            {/* MULTIPLE CHOICE: Editable Options with Image Upload, Delete & Clickable Radio Key */}
             {q.type === "MULTIPLE_CHOICE" && (
-              <div className="space-y-2 pt-1">
-                <label className="block text-xs font-semibold text-muted-foreground">
-                  Pilihan Jawaban & Kunci Benar (Klik lingkaran/opsi untuk memilih kunci jawaban)
-                </label>
+              <div className="space-y-2.5 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs font-semibold text-muted-foreground">
+                    Pilihan Jawaban & Kunci Benar (Klik huruf opsi untuk kunci, ikon gambar untuk foto, ikon sampah untuk hapus)
+                  </label>
+                  {(q.options?.length || 0) < 6 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => addOption(idx)}
+                      className="h-7 text-[11px] font-bold gap-1 shrink-0"
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>Tambah Opsi</span>
+                    </Button>
+                  )}
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {q.options?.map((opt: any, optIdx: number) => {
                     const isCorrect = Boolean(opt.isCorrect);
                     const optKey = opt.key || String.fromCharCode(65 + optIdx);
                     const hasMath = opt.text && (opt.text.includes("\\") || opt.text.includes("$"));
+                    const optImg = opt.image || opt.optionImage;
 
                     return (
                       <div
@@ -1362,7 +1431,7 @@ Jawaban: B`,
                             : "bg-background border-border"
                         )}
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setCorrectOption(idx, optIdx)}
@@ -1380,14 +1449,80 @@ Jawaban: B`,
                             value={opt.text || ""}
                             onChange={(e) => updateOptionText(idx, optIdx, e.target.value)}
                             placeholder={`Teks pilihan ${optKey}...`}
-                            className="h-8 text-xs border-0 bg-transparent focus-visible:ring-0 px-1 shadow-none flex-1"
+                            className="h-8 text-xs border-0 bg-transparent focus-visible:ring-0 px-1 shadow-none flex-1 min-w-0"
                           />
                           {isCorrect && (
-                            <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-tight shrink-0 mr-1">
+                            <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-tight shrink-0">
                               Kunci
                             </span>
                           )}
+
+                          {/* Upload Image for Option */}
+                          <label
+                            title={`Sisipkan gambar untuk pilihan ${optKey}`}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-primary hover:bg-primary/10 cursor-pointer transition-colors shrink-0"
+                          >
+                            <ImageIcon className="h-3.5 w-3.5" />
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  try {
+                                    const dataUrl = await compressAndReadFileAsDataUrl(file);
+                                    updateOptionImage(idx, optIdx, dataUrl);
+                                    toast.success(`Gambar berhasil ditambahkan ke pilihan ${optKey}.`);
+                                  } catch {
+                                    toast.error("Gagal memuat gambar pilihan.");
+                                  }
+                                }
+                              }}
+                            />
+                          </label>
+
+                          {/* Delete Option */}
+                          <button
+                            type="button"
+                            onClick={() => removeOption(idx, optIdx)}
+                            disabled={(q.options?.length || 0) <= 2}
+                            title={
+                              (q.options?.length || 0) <= 2
+                                ? "Minimal harus ada 2 pilihan jawaban"
+                                : `Hapus pilihan ${optKey}`
+                            }
+                            className={cn(
+                              "p-1.5 rounded-lg transition-colors shrink-0",
+                              (q.options?.length || 0) <= 2
+                                ? "text-slate-300 cursor-not-allowed"
+                                : "text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            )}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
+
+                        {/* Option Image Preview */}
+                        {optImg && (
+                          <div className="pl-9 pr-1 pb-1">
+                            <div className="relative inline-flex items-center gap-2 p-1.5 rounded-lg border border-slate-200 bg-white dark:bg-slate-900">
+                              <img
+                                src={optImg}
+                                alt={`Gambar Pilihan ${optKey}`}
+                                className="max-h-24 w-auto object-contain rounded"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => updateOptionImage(idx, optIdx, null)}
+                                className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 text-[10px] font-bold cursor-pointer"
+                                title="Hapus gambar pilihan"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          </div>
+                        )}
 
                         {/* Live Math Preview for Option */}
                         {hasMath && (

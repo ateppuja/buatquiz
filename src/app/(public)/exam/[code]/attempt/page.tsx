@@ -41,6 +41,7 @@ interface Option {
   id: string;
   key: string;
   text: string;
+  image?: string | null;
 }
 
 interface Question {
@@ -839,14 +840,27 @@ export default function ExamAttemptPage() {
                             >
                               {opt.key}
                             </div>
-                            <span
-                              className={cn(
-                                "text-sm sm:text-base font-semibold leading-relaxed",
-                                isSelected ? "text-white" : "text-slate-800"
+                            <div className="flex-1 flex flex-col gap-2 text-left">
+                              {opt.text && (
+                                <span
+                                  className={cn(
+                                    "text-sm sm:text-base font-semibold leading-relaxed",
+                                    isSelected ? "text-white" : "text-slate-800"
+                                  )}
+                                >
+                                  <MathRenderer content={opt.text} />
+                                </span>
                               )}
-                            >
-                              <MathRenderer content={opt.text} />
-                            </span>
+                              {opt.image && (
+                                <div className="rounded-xl overflow-hidden bg-white p-1.5 border border-slate-200/80 inline-block max-w-[220px]">
+                                  <img
+                                    src={opt.image}
+                                    alt={`Pilihan ${opt.key}`}
+                                    className="max-h-36 w-auto object-contain rounded-lg"
+                                  />
+                                </div>
+                              )}
+                            </div>
                           </button>
                         );
                       })}

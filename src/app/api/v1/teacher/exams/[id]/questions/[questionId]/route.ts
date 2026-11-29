@@ -41,6 +41,7 @@ export async function PATCH(
             questionId: question.id,
             optionKey: opt.key || String.fromCharCode(65 + i),
             optionText: opt.text || "",
+            optionImage: opt.image || opt.optionImage || null,
             isCorrect: Boolean(opt.isCorrect),
             orderIndex: i,
           },

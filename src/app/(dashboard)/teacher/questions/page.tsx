@@ -172,11 +172,22 @@ export default function TeacherQuestionsBankPage() {
                           : "border-border text-muted-foreground"
                       )}
                     >
-                      <div className="flex items-center gap-1.5 flex-1">
-                        <span className="font-bold">{opt.optionKey}.</span>
-                        <span className="flex-1">
-                          <MathRenderer content={opt.optionText} />
-                        </span>
+                      <div className="flex items-start gap-1.5 flex-1">
+                        <span className="font-bold shrink-0">{opt.optionKey}.</span>
+                        <div className="flex-1 space-y-1">
+                          {opt.optionText && (
+                            <span className="block">
+                              <MathRenderer content={opt.optionText} />
+                            </span>
+                          )}
+                          {opt.optionImage && (
+                            <img
+                              src={opt.optionImage}
+                              alt={`Pilihan ${opt.optionKey}`}
+                              className="max-h-24 w-auto object-contain rounded border border-slate-200 bg-white p-0.5"
+                            />
+                          )}
+                        </div>
                       </div>
                       {opt.isCorrect && <span className="shrink-0 text-[10px] font-black text-emerald-700">✓ KUNCI</span>}
                     </div>

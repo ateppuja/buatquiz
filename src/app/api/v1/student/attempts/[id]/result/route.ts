@@ -81,6 +81,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
               id: o.id,
               key: o.optionKey,
               text: o.optionText,
+              image: o.optionImage || null,
               isCorrect: o.isCorrect,
             })),
             studentAnswer: {

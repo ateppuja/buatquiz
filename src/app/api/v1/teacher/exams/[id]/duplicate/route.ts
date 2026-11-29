@@ -141,6 +141,7 @@ export async function POST(
                 questionId: clonedQ.id,
                 optionKey: opt.optionKey,
                 optionText: opt.optionText,
+                optionImage: opt.optionImage,
                 isCorrect: opt.isCorrect,
                 orderIndex: opt.orderIndex,
               },

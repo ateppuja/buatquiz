@@ -242,6 +242,7 @@ model QuestionOption {
   question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
   optionKey   String   // A, B, C, D, E or BENAR / SALAH
   optionText  String
+  optionImage String?
   isCorrect   Boolean  @default(false)
   orderIndex  Int      @default(0)
 

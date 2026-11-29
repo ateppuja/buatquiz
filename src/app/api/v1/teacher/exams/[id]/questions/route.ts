@@ -62,6 +62,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
               questionId: question.id,
               optionKey: opt.key || String.fromCharCode(65 + i),
               optionText: opt.text || "",
+              optionImage: opt.image || opt.optionImage || null,
               isCorrect: Boolean(opt.isCorrect),
               orderIndex: i,
             },

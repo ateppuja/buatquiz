@@ -141,6 +141,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
           id: o.id,
           key: String.fromCharCode(65 + optIdx), // normalized A, B, C, D
           text: o.optionText,
+          image: o.optionImage || null,
         })),
       };
     });

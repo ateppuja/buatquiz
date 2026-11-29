@@ -638,6 +638,49 @@ Jawaban: B`,
     setQuestions(updated);
   };
 
+  const updateOptionImage = (qIndex: number, optIndex: number, image: string | null) => {
+    const updated = [...questions];
+    updated[qIndex].options[optIndex] = {
+      ...updated[qIndex].options[optIndex],
+      image,
+    };
+    setQuestions(updated);
+  };
+
+  const removeOption = (qIndex: number, optIndex: number) => {
+    const currentOpts = questions[qIndex].options || [];
+    if (currentOpts.length <= 2) {
+      toast.error("Pilihan ganda minimal harus memiliki 2 pilihan jawaban.");
+      return;
+    }
+    const wasCorrect = Boolean(currentOpts[optIndex]?.isCorrect);
+    const filtered = currentOpts
+      .filter((_: any, i: number) => i !== optIndex)
+      .map((o: any, i: number) => ({
+        ...o,
+        key: String.fromCharCode(65 + i),
+        isCorrect: wasCorrect && i === 0 ? true : Boolean(o.isCorrect),
+      }));
+    const updated = [...questions];
+    updated[qIndex] = { ...updated[qIndex], options: filtered };
+    setQuestions(updated);
+  };
+
+  const addOption = (qIndex: number) => {
+    const currentOpts = questions[qIndex].options || [];
+    if (currentOpts.length >= 6) {
+      toast.info("Maksimal 6 pilihan jawaban (A - F).");
+      return;
+    }
+    const nextKey = String.fromCharCode(65 + currentOpts.length);
+    const updated = [...questions];
+    updated[qIndex] = {
+      ...updated[qIndex],
+      options: [...currentOpts, { key: nextKey, text: "", image: null, isCorrect: false }],
+    };
+    setQuestions(updated);
+  };
+
   const setCorrectOption = (qIndex: number, optIndex: number) => {
     const updated = [...questions];
     updated[qIndex].options = updated[qIndex].options.map((o: any, idx: number) => ({
@@ -1621,14 +1664,28 @@ Jawaban: B`,
                 {/* Multiple Choice Options */}
                 {q.type === "MULTIPLE_CHOICE" && (
                   <div className="space-y-2.5 pt-2">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Pilihan Jawaban & Kunci Jawaban (Pilih 1 Kunci yang Benar):
-                    </label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Pilihan Jawaban & Kunci Jawaban (Klik huruf untuk kunci, ikon gambar untuk foto, ikon sampah untuk hapus):
+                      </label>
+                      {(q.options?.length || 0) < 6 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => addOption(qIdx)}
+                          className="h-7 text-[11px] font-bold gap-1 shrink-0"
+                        >
+                          <Plus className="h-3 w-3" />
+                          <span>Tambah Opsi</span>
+                        </Button>
+                      )}
+                    </div>
                     {q.options.map((opt: any, optIdx: number) => {
                       const hasMath = opt.text && (opt.text.includes("\\") || opt.text.includes("$"));
                       return (
                         <div key={opt.key} className="flex flex-col gap-1.5 p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50">
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => setCorrectOption(qIdx, optIdx)}
@@ -1646,14 +1703,80 @@ Jawaban: B`,
                               placeholder={`Isi pilihan ${opt.key}...`}
                               value={opt.text}
                               onChange={(e) => updateOptionText(qIdx, optIdx, e.target.value)}
-                              className={cn("h-9 text-xs bg-white flex-1", opt.isCorrect ? "border-emerald-500 font-semibold" : "")}
+                              className={cn("h-9 text-xs bg-white flex-1 min-w-0", opt.isCorrect ? "border-emerald-500 font-semibold" : "")}
                             />
                             {opt.isCorrect && (
                               <Badge variant="success" className="text-[10px] shrink-0">
                                 Kunci Jawaban
                               </Badge>
                             )}
+
+                            {/* Upload Image for Option */}
+                            <label
+                              title={`Sisipkan gambar untuk pilihan ${opt.key}`}
+                              className="p-2 rounded-lg text-slate-400 hover:text-primary hover:bg-primary/10 cursor-pointer transition-colors shrink-0 bg-white border border-slate-200"
+                            >
+                              <ImageIcon className="h-4 w-4" />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    try {
+                                      const dataUrl = await compressAndReadFileAsDataUrl(file);
+                                      updateOptionImage(qIdx, optIdx, dataUrl);
+                                      toast.success(`Gambar berhasil ditambahkan ke pilihan ${opt.key}.`);
+                                    } catch {
+                                      toast.error("Gagal memuat gambar pilihan.");
+                                    }
+                                  }
+                                }}
+                              />
+                            </label>
+
+                            {/* Delete Option */}
+                            <button
+                              type="button"
+                              onClick={() => removeOption(qIdx, optIdx)}
+                              disabled={(q.options?.length || 0) <= 2}
+                              title={
+                                (q.options?.length || 0) <= 2
+                                  ? "Minimal harus ada 2 pilihan jawaban"
+                                  : `Hapus pilihan ${opt.key}`
+                              }
+                              className={cn(
+                                "p-2 rounded-lg transition-colors shrink-0 bg-white border border-slate-200",
+                                (q.options?.length || 0) <= 2
+                                  ? "text-slate-300 cursor-not-allowed"
+                                  : "text-slate-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 cursor-pointer"
+                              )}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
                           </div>
+
+                          {/* Option Image Preview */}
+                          {opt.image && (
+                            <div className="pl-11 pr-2 pb-1">
+                              <div className="relative inline-flex items-center gap-2 p-1.5 rounded-lg border border-slate-200 bg-white">
+                                <img
+                                  src={opt.image}
+                                  alt={`Gambar Pilihan ${opt.key}`}
+                                  className="max-h-24 w-auto object-contain rounded"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => updateOptionImage(qIdx, optIdx, null)}
+                                  className="px-2 py-0.5 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 text-[10px] font-bold cursor-pointer"
+                                  title="Hapus gambar pilihan"
+                                >
+                                  Hapus
+                                </button>
+                              </div>
+                            </div>
+                          )}
 
                           {/* Live Math Preview for Option */}
                           {hasMath && (
