@@ -52,6 +52,7 @@ export default function EditExamPage() {
   const [maxAttempts, setMaxAttempts] = useState(1);
   const [gradingMethod, setGradingMethod] = useState("HIGHEST");
   const [resultVisibility, setResultVisibility] = useState("MANUAL");
+  const [examMode, setExamMode] = useState(false);
   const [pointWeightMode, setPointWeightMode] = useState<"AUTO_100" | "CUSTOM">("AUTO_100");
   const [questions, setQuestions] = useState<any[]>([]);
   const [passages, setPassages] = useState<any[]>([]);
@@ -346,6 +347,7 @@ Jawaban: B`,
       setMaxAttempts(ex.maxAttempts);
       setGradingMethod(ex.gradingMethod);
       setResultVisibility(ex.resultVisibility);
+      setExamMode(Boolean(ex.examMode));
 
       // Normalize questions & options structure for easy inline editing
       const normalizedQ = (ex.questions || []).map((q: any) => ({
@@ -549,6 +551,7 @@ Jawaban: B`,
           maxAttempts,
           gradingMethod,
           resultVisibility,
+          examMode,
         }),
       });
 
@@ -999,6 +1002,26 @@ Jawaban: B`,
             <p className="text-[10px] text-slate-500 font-semibold">
               Setelah waktu berakhir, ujian otomatis tertutup dan tidak bisa diakses lagi.
             </p>
+          </div>
+
+          {/* Mode Ujian Toggle */}
+          <div className="sm:col-span-2 pt-2">
+            <label className="flex items-center gap-3 cursor-pointer p-3.5 rounded-2xl border-2 border-amber-200 bg-amber-50/60 hover:bg-amber-50 transition-colors">
+              <input
+                type="checkbox"
+                checked={examMode}
+                onChange={(e) => setExamMode(e.target.checked)}
+                className="h-4 w-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+              />
+              <div>
+                <span className="text-xs font-black text-amber-950 block">
+                  🛡️ Aktifkan Mode Ujian (Peringatan Pindah Tab)
+                </span>
+                <span className="text-[11px] font-medium text-amber-800">
+                  Menampilkan peringatan otomatis jika siswa berpindah tab atau keluar dari halaman ujian saat sedang mengerjakan soal, serta mencatat jumlah perpindahan tab di rekap guru.
+                </span>
+              </div>
+            </label>
           </div>
         </div>
       </Card>

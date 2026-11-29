@@ -29,6 +29,7 @@ import {
   X,
   Flag,
   BookOpen,
+  ShieldAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -98,8 +99,11 @@ export default function ExamAttemptPage() {
   const [showTimeExpiredDialog, setShowTimeExpiredDialog] = useState(false);
   const [showHelpDialog, setShowHelpDialog] = useState(false);
   const [showMobileGrid, setShowMobileGrid] = useState(false);
+  const [showTabWarningDialog, setShowTabWarningDialog] = useState(false);
+  const [tabSwitchCount, setTabSwitchCount] = useState(0);
 
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastViolationAtRef = useRef<number>(0);
   const answersRef = useRef(answers);
 
   useEffect(() => {
@@ -163,6 +167,7 @@ export default function ExamAttemptPage() {
       setAnswers(attempt.answers || {});
       answersRef.current = attempt.answers || {};
       setTimeRemaining(attempt.attempt.timeRemainingSeconds);
+      setTabSwitchCount(attempt.attempt.tabSwitchCount || 0);
     } catch {
       toast.error("Gagal memuat sesi pengerjaan ujian.");
     } finally {
@@ -173,6 +178,56 @@ export default function ExamAttemptPage() {
   useEffect(() => {
     loadAttempt();
   }, [loadAttempt]);
+
+  // Mode Ujian: Deteksi Pindah Tab / Keluar Jendela Ujian
+  useEffect(() => {
+    const isExamMode = Boolean(attemptData?.attempt?.examMode);
+    const attemptId = attemptData?.attempt?.id;
+    const isActive = attemptData?.attempt?.status === "IN_PROGRESS";
+
+    if (!isExamMode || !attemptId || !isActive || isSubmitting || showCelebration || showTimeExpiredDialog) {
+      return;
+    }
+
+    const triggerTabWarning = () => {
+      const now = Date.now();
+      if (now - lastViolationAtRef.current < 1500) return;
+      lastViolationAtRef.current = now;
+
+      setTabSwitchCount((prev) => prev + 1);
+      setShowTabWarningDialog(true);
+      toast.warning("⚠️ Peringatan Mode Ujian: Dilarang berpindah tab saat ujian berlangsung!");
+
+      fetch(`/api/v1/student/attempts/${attemptId}/violation`, {
+        method: "POST",
+      })
+        .then((res) => res.json())
+        .then((resData) => {
+          if (resData?.success && typeof resData.data?.tabSwitchCount === "number") {
+            setTabSwitchCount(resData.data.tabSwitchCount);
+          }
+        })
+        .catch(() => {});
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        triggerTabWarning();
+      }
+    };
+
+    const handleWindowBlur = () => {
+      triggerTabWarning();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleWindowBlur);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("blur", handleWindowBlur);
+    };
+  }, [attemptData, isSubmitting, showCelebration, showTimeExpiredDialog]);
 
   // 2. Server-Synced Countdown Timer
   useEffect(() => {
@@ -626,7 +681,8 @@ export default function ExamAttemptPage() {
           <div className="flex-1 flex flex-col justify-between relative">
             
             {/* Left/Top Filter Category Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-2 scrollbar-none px-1">
+            <div className="flex items-center justify-between gap-2 pb-2 mb-2 px-1">
+              <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
               <button
                 type="button"
                 onClick={() => setActiveFilter("ALL")}
@@ -704,6 +760,22 @@ export default function ExamAttemptPage() {
                   </span>
                 )}
               </button>
+              </div>
+
+              {attemptData?.attempt?.examMode && (
+                <div
+                  className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/95 text-white font-black text-[11px] shadow-sm border border-amber-300"
+                  title="Mode Ujian Aktif: Sistem memantau perpindahan tab selama ujian berlangsung"
+                >
+                  <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Mode Ujian Aktif</span>
+                  {tabSwitchCount > 0 && (
+                    <span className="bg-rose-600 text-white px-1.5 py-0.2 rounded-md text-[10px]">
+                      {tabSwitchCount}x
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* QUESTION CARD WITH LEFT & RIGHT ARROWS */}
@@ -1243,6 +1315,43 @@ export default function ExamAttemptPage() {
           <Loader2 className="h-6 w-6 animate-spin text-[#00C0FA] mx-auto mb-2" />
           <p className="text-xs text-slate-500 font-medium">Sedang memproses hasil ujian...</p>
         </div>
+      </Dialog>
+
+      {/* MODAL: Peringatan Mode Ujian (Berpindah Tab) */}
+      <Dialog open={showTabWarningDialog} onOpenChange={setShowTabWarningDialog}>
+        <DialogHeader>
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 mb-3 mx-auto border-2 border-rose-200 animate-bounce">
+            <ShieldAlert className="h-8 w-8" />
+          </div>
+          <DialogTitle className="text-center text-xl font-black text-rose-700">
+            Peringatan Mode Ujian!
+          </DialogTitle>
+          <DialogDescription className="text-center text-xs sm:text-sm text-slate-700 leading-relaxed pt-1">
+            Anda terdeteksi <strong>berpindah tab atau keluar dari halaman ujian</strong> saat sedang mengerjakan soal.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="my-3 rounded-2xl bg-rose-50 border border-rose-200 p-4 text-center space-y-1.5">
+          <div className="text-xs font-black uppercase tracking-wider text-rose-600">
+            Catatan Pelanggaran Terdeteksi
+          </div>
+          <div className="text-2xl font-black text-rose-800">
+            {tabSwitchCount}x Pindah Tab
+          </div>
+          <p className="text-[11px] font-semibold text-rose-700">
+            Aktivitas ini tercatat otomatis dan dapat dilihat oleh guru pengampu. Harap tetap berada di halaman ujian hingga selesai.
+          </p>
+        </div>
+
+        <DialogFooter>
+          <Button
+            type="button"
+            onClick={() => setShowTabWarningDialog(false)}
+            className="w-full font-black bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-11 shadow-md"
+          >
+            Saya Mengerti, Lanjutkan Ujian
+          </Button>
+        </DialogFooter>
       </Dialog>
     </div>
   );

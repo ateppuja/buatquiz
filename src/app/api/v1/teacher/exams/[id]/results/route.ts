@@ -97,6 +97,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
         maxPoints: att.maxPoints,
         finalScore: att.finalScore,
         gradingStatus: att.gradingStatus,
+        tabSwitchCount: att.tabSwitchCount || 0,
         answers: att.answers.map((a) => {
           const isMcqOrTf = a.question.type === "MULTIPLE_CHOICE" || a.question.type === "TRUE_FALSE";
           const isCorrect = isMcqOrTf

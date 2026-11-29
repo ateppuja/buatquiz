@@ -1006,6 +1006,14 @@ _Terima kasih atas perhatian dan dukungan penuh Bapak/Ibu Orang Tua/Wali Murid._
                                       ✓ Selesai
                                     </span>
                                   )}
+                                  {(att?.tabSwitchCount ?? 0) > 0 && (
+                                    <span
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-black bg-rose-100 text-rose-800 border border-rose-300 shrink-0"
+                                      title={`Murid terdeteksi berpindah tab sebanyak ${att.tabSwitchCount} kali saat Mode Ujian aktif`}
+                                    >
+                                      ⚠️ Pindah Tab: {att.tabSwitchCount}x
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-[10px] text-slate-500 font-semibold mt-0.5">
                                   Kelas {p.className} {p.nis ? `(${p.nis})` : ""}

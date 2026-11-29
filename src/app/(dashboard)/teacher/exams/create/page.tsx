@@ -89,6 +89,7 @@ export default function CreateExamWizardPage() {
   const [shuffleOptions, setShuffleOptions] = useState(false);
   const [navigationMode, setNavigationMode] = useState("FREE");
   const [showAnswerKey, setShowAnswerKey] = useState(false);
+  const [examMode, setExamMode] = useState(true);
   const [pin, setPin] = useState("");
 
   // Import file state
@@ -825,6 +826,7 @@ Jawaban: B`,
           shuffleOptions,
           navigationMode,
           showAnswerKey,
+          examMode,
           pin: pin.trim() || undefined,
         }),
       });
@@ -2048,6 +2050,23 @@ Jawaban: B`,
                 <div>
                   <span className="text-sm font-semibold text-foreground block">Tampilkan Kunci Jawaban & Pembahasan</span>
                   <span className="text-xs text-muted-foreground">Ditampilkan setelah murid kehabisan kuota atau jadwal ujian berakhir</span>
+                </div>
+              </label>
+
+              <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl border border-amber-200 bg-amber-50/60 dark:bg-amber-950/20">
+                <input
+                  type="checkbox"
+                  checked={examMode}
+                  onChange={(e) => setExamMode(e.target.checked)}
+                  className="h-4 w-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+                />
+                <div>
+                  <span className="text-sm font-bold text-amber-950 dark:text-amber-200 block">
+                    🛡️ Mode Ujian (Peringatan Pindah Tab)
+                  </span>
+                  <span className="text-xs text-amber-800 dark:text-amber-300">
+                    Jika siswa berpindah tab atau keluar dari jendela ujian saat mengerjakan, sistem akan menampilkan peringatan & mencatat jumlah pelanggaran.
+                  </span>
                 </div>
               </label>
             </div>

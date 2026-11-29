@@ -168,6 +168,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
           deadlineAt: attempt.deadlineAt,
           timeRemainingSeconds,
           navigationMode: attempt.exam.navigationMode,
+          examMode: Boolean(attempt.exam.examMode),
+          tabSwitchCount: attempt.tabSwitchCount || 0,
         },
         exam: {
           id: attempt.exam.id,

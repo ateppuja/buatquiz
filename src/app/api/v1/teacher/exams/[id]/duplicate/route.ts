@@ -84,6 +84,7 @@ export async function POST(
         shuffleOptions: originalExam.shuffleOptions,
         navigationMode: originalExam.navigationMode,
         showAnswerKey: originalExam.showAnswerKey,
+        examMode: originalExam.examMode,
         pin: originalExam.pin,
         status: "DRAFT",
       },

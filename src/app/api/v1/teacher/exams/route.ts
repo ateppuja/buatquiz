@@ -73,6 +73,7 @@ export async function POST(req: Request) {
       shuffleOptions,
       navigationMode,
       showAnswerKey,
+      examMode,
       pin,
     } = body;
 
@@ -118,6 +119,7 @@ export async function POST(req: Request) {
         shuffleOptions: Boolean(shuffleOptions),
         navigationMode: navigationMode || "FREE",
         showAnswerKey: Boolean(showAnswerKey),
+        examMode: Boolean(examMode),
         pin: pin || null,
         status: "DRAFT",
       },

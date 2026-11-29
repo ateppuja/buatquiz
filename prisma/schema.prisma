@@ -165,6 +165,7 @@ model Exam {
   shuffleOptions   Boolean   @default(false)
   navigationMode   String    @default("FREE")    // FREE, SEQUENTIAL
   showAnswerKey    Boolean   @default(false)
+  examMode         Boolean   @default(false)   // Strict exam mode: warn & log tab switches
   pin              String?   // Optional exam-level PIN
   status           String    @default("DRAFT")   // DRAFT, PUBLISHED, CLOSED
   publishedAt      DateTime?
@@ -266,8 +267,9 @@ model ExamAttempt {
   earnedPoints  Float?    @default(0)
   maxPoints     Float?    @default(0)
   finalScore    Float?    @default(0)
-  gradingStatus String    @default("PENDING") // PENDING, GRADED
-  clientIp      String?
+  gradingStatus  String    @default("PENDING") // PENDING, GRADED
+  tabSwitchCount Int       @default(0)       // Number of tab-switch / blur warnings in examMode
+  clientIp       String?
   userAgent     String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
