@@ -657,7 +657,8 @@ _Terima kasih atas perhatian dan dukungan penuh Bapak/Ibu Orang Tua/Wali Murid._
   const isExamActive = exam.status === "PUBLISHED";
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <>
+    <div className="space-y-6 max-w-7xl mx-auto pb-16 print:hidden">
       {/* 🧭 TOP HEADER (Wayground Style) */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#E0F2C2] pb-5">
         <div className="space-y-1">
@@ -2709,5 +2710,187 @@ _Terima kasih atas perhatian dan dukungan penuh Bapak/Ibu Orang Tua/Wali Murid._
         </div>
       </Dialog>
     </div>
+
+    {/* 🖨️ DEDICATED FULL-PAGE A4 PRINT SHEET FOR STUDENT RESULT */}
+    {selectedStudentForDownload && (() => {
+      const att = selectedStudentForDownload.selectedAttempt || selectedStudentForDownload.attempts?.[0];
+      const score = selectedStudentForDownload.effectiveScore ?? selectedStudentForDownload.finalScore ?? 0;
+      const isPassed = score >= passingScore;
+      const earnedPts = selectedStudentForDownload.earnedPoints ?? att?.earnedPoints ?? 0;
+      const maxPts = selectedStudentForDownload.maxPoints ?? att?.maxPoints ?? 100;
+      const correctCount = (att?.answers || []).filter((a: any) => a.isCorrect === true).length;
+      const totalQ = questions.length;
+
+      return (
+        <div className="hidden print:block w-full bg-white text-black text-xs space-y-5">
+          {/* Header */}
+          <div className="border-b-2 border-black pb-3 flex items-start justify-between gap-4">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                {exam.schoolName || "WhiteBee School of Life"}
+              </div>
+              <h1 className="text-lg font-black uppercase tracking-wide text-black">
+                LEMBAR HASIL PENGERJAAN UJIAN PESERTA
+              </h1>
+              <div className="text-xs font-semibold text-slate-700 mt-0.5">
+                {exam.title} • {exam.subjectName}
+              </div>
+            </div>
+            <div className="text-right text-xs">
+              <div className="font-bold">Nama: {selectedStudentForDownload.name}</div>
+              <div>Kelas {selectedStudentForDownload.className} • NIS: {selectedStudentForDownload.nis || "-"}</div>
+              <div>Percobaan #{att?.attemptNumber || 1}</div>
+            </div>
+          </div>
+
+          {/* Summary Grid */}
+          <div className="grid grid-cols-4 gap-3 border border-black p-3 rounded">
+            <div>
+              <div className="text-[10px] font-bold uppercase text-slate-500">Nilai Akhir</div>
+              <div className="text-xl font-black">{score} / 100</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold uppercase text-slate-500">Poin Diperoleh</div>
+              <div className="text-xl font-black">{earnedPts} / {maxPts} pt</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold uppercase text-slate-500">Jawaban Benar</div>
+              <div className="text-xl font-black">{correctCount} / {totalQ} soal</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold uppercase text-slate-500">Status (KKM {passingScore})</div>
+              <div className="text-base font-black">{isPassed ? "LULUS" : "REMEDIAL"}</div>
+            </div>
+          </div>
+
+          {/* All Questions Breakdown */}
+          <div className="space-y-3">
+            <h2 className="text-xs font-black uppercase tracking-wider border-b border-black pb-1">
+              Rincian Lembar Jawaban ({totalQ} Soal)
+            </h2>
+
+            {questions.map((q: any, idx: number) => {
+              const ans = att?.answers?.find((a: any) => a.questionId === q.id);
+              const isEssay = q.type === "ESSAY";
+              const isCorrect = ans?.isCorrect === true;
+              const isIncorrect = ans?.isCorrect === false;
+              const isPendingEssay = isEssay && (ans?.awardedPoints === null || ans?.awardedPoints === undefined);
+
+              return (
+                <div key={q.id} className="break-inside-avoid border border-slate-300 rounded-lg p-3 space-y-2">
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                    <div className="font-bold">
+                      Soal #{idx + 1} (
+                      {q.type === "MULTIPLE_CHOICE"
+                        ? "Pilihan Ganda"
+                        : q.type === "COMPLEX_MULTIPLE_CHOICE"
+                        ? "PG Kompleks"
+                        : q.type === "MATCHING"
+                        ? "Menjodohkan"
+                        : q.type === "TRUE_FALSE"
+                        ? "Benar/Salah"
+                        : "Esai"}
+                      ) — Bobot: {q.points} pt
+                    </div>
+                    <div className="font-black text-[11px]">
+                      {isCorrect
+                        ? `✓ Benar (+${q.points} pt)`
+                        : isIncorrect
+                        ? "✕ Salah (0 pt)"
+                        : isPendingEssay
+                        ? "Menunggu Koreksi"
+                        : "Tidak Dijawab"}
+                    </div>
+                  </div>
+
+                  <div className="font-semibold leading-snug">
+                    <MathRenderer content={q.questionText} />
+                  </div>
+
+                  {q.questionImage && (
+                    <img
+                      src={q.questionImage}
+                      alt={`Gambar Soal #${idx + 1}`}
+                      className="max-h-36 w-auto object-contain rounded border border-slate-200"
+                    />
+                  )}
+
+                  {isEssay ? (
+                    <div className="p-2 bg-slate-50 border border-slate-200 rounded text-xs">
+                      <strong>Jawaban Siswa:</strong>{" "}
+                      <MathRenderer content={ans?.answerText || "(Tidak diisi)"} />
+                      {ans?.awardedPoints !== null && ans?.awardedPoints !== undefined && (
+                        <div className="mt-1 font-bold">
+                          Poin Diberikan: {ans.awardedPoints} / {q.points} pt
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {q.options?.map((opt: any) => {
+                        const isChosen =
+                          ans?.selectedOptionId === opt.id ||
+                          ans?.selectedOptionKey === opt.optionKey ||
+                          (Array.isArray(ans?.selectedOptionIds) && ans.selectedOptionIds.includes(opt.id));
+                        const isKey = opt.isCorrect;
+
+                        return (
+                          <div
+                            key={opt.id}
+                            className={cn(
+                              "p-1.5 rounded border text-[11px] flex items-start justify-between gap-1.5",
+                              isKey ? "border-black bg-slate-100 font-bold" : "border-slate-200"
+                            )}
+                          >
+                            <div className="flex items-start gap-1 flex-1">
+                              <span className="font-bold shrink-0">{opt.optionKey}.</span>
+                              <span className="flex-1">
+                                <MathRenderer content={opt.optionText} />
+                              </span>
+                            </div>
+                            <span className="text-[10px] font-bold shrink-0">
+                              {isChosen && isKey
+                                ? "[Siswa ✓]"
+                                : isChosen && !isKey
+                                ? "[Siswa ✕]"
+                                : isKey
+                                ? "[Kunci]"
+                                : ""}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    })()}
+
+    <style jsx global>{`
+      @media print {
+        body {
+          background: white !important;
+          color: black !important;
+          overflow: visible !important;
+          height: auto !important;
+        }
+        header, footer, nav, aside, .no-print {
+          display: none !important;
+        }
+        @page {
+          size: A4 portrait;
+          margin: 1.2cm;
+        }
+        .break-inside-avoid {
+          page-break-inside: avoid !important;
+          break-inside: avoid !important;
+        }
+      }
+    `}</style>
+    </>
   );
 }
