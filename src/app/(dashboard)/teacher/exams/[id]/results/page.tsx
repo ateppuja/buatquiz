@@ -114,9 +114,11 @@ export default function ExamResultsPage() {
   // Individual Student Result Download / View Modal State
   const [selectedStudentForDownload, setSelectedStudentForDownload] = useState<any>(null);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
+  const [proctorEvaluationNote, setProctorEvaluationNote] = useState("");
 
   const openDownloadModal = (participant: any) => {
     setSelectedStudentForDownload(participant);
+    setProctorEvaluationNote("");
     setShowDownloadModal(true);
   };
 
@@ -138,7 +140,14 @@ export default function ExamResultsPage() {
     text += `Kelas          : ${participant.className || "-"}\n`;
     text += `Nilai Akhir    : ${participant.effectiveScore ?? participant.finalScore ?? 0} / 100\n`;
     text += `Total Poin     : ${participant.earnedPoints ?? 0} dari ${participant.maxPoints ?? 100} poin\n`;
-    text += `Status         : ${(participant.effectiveScore ?? participant.finalScore ?? 0) >= passingScore ? "LULUS" : "REMEDIAL (Di bawah KKM " + passingScore + ")"}\n\n`;
+    text += `Status         : ${(participant.effectiveScore ?? participant.finalScore ?? 0) >= passingScore ? "LULUS" : "REMEDIAL (Di bawah KKM " + passingScore + ")"}\n`;
+    if ((att?.tabSwitchCount ?? 0) > 0) {
+      text += `Catatan Pengawas: Terdeteksi ${att.tabSwitchCount}x perpindahan tab selama ujian\n`;
+    }
+    if (proctorEvaluationNote.trim()) {
+      text += `Evaluasi Pengawas: ${proctorEvaluationNote.trim()}\n`;
+    }
+    text += `\n`;
     text += `=======================================================\n`;
     text += `                 RINCIAN JAWABAN SOAL\n`;
     text += `=======================================================\n\n`;
@@ -2511,6 +2520,30 @@ _Terima kasih atas perhatian dan dukungan penuh Bapak/Ibu Orang Tua/Wali Murid._
                       </div>
                     </div>
 
+                    {/* Proctor / Mode Ujian Observation & Optional Evaluation Note */}
+                    {(att?.tabSwitchCount ?? 0) > 0 && (
+                      <div className="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                        <span>
+                          <strong>Catatan Pengawas (Mode Ujian):</strong> Terdeteksi{" "}
+                          <strong>{att.tabSwitchCount}x perpindahan tab/jendela</strong> selama ujian berlangsung.
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                      <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600">
+                        Evaluasi / Catatan Pengawas (Opsional — ikut tercetak di PDF jika diisi)
+                      </label>
+                      <Textarea
+                        value={proctorEvaluationNote}
+                        onChange={(e) => setProctorEvaluationNote(e.target.value)}
+                        placeholder="Tuliskan catatan pengawas atau evaluasi pengerjaan siswa (misal: Mengerjakan dengan tertib, perlu penguatan materi bab 2, dll)..."
+                        rows={2}
+                        className="text-xs bg-white rounded-xl"
+                      />
+                    </div>
+
                     {/* Questions & Answers Detail List */}
                     <div className="space-y-3 pt-2">
                       <div className="flex items-center justify-between">
@@ -2763,6 +2796,26 @@ _Terima kasih atas perhatian dan dukungan penuh Bapak/Ibu Orang Tua/Wali Murid._
             </div>
           </div>
 
+          {/* Proctor / Teacher Evaluation Notes (Only rendered if present) */}
+          {((att?.tabSwitchCount ?? 0) > 0 || proctorEvaluationNote.trim()) && (
+            <div className="border border-black bg-slate-50 p-3 rounded space-y-1.5 break-inside-avoid">
+              <div className="text-[10px] font-black uppercase tracking-wider border-b border-dotted border-slate-400 pb-1">
+                Evaluasi & Catatan Pengawas Ujian
+              </div>
+              {(att?.tabSwitchCount ?? 0) > 0 && (
+                <div className="text-xs">
+                  <strong>Catatan Pengawas (Mode Ujian):</strong> Terdeteksi{" "}
+                  <strong>{att.tabSwitchCount}x</strong> perpindahan tab/jendela selama sesi ujian berlangsung.
+                </div>
+              )}
+              {proctorEvaluationNote.trim() && (
+                <div className="text-xs whitespace-pre-line">
+                  <strong>Evaluasi Pengawas / Guru:</strong> {proctorEvaluationNote.trim()}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* All Questions Breakdown */}
           <div className="space-y-3">
             <h2 className="text-xs font-black uppercase tracking-wider border-b border-black pb-1">
@@ -2822,6 +2875,11 @@ _Terima kasih atas perhatian dan dukungan penuh Bapak/Ibu Orang Tua/Wali Murid._
                       {ans?.awardedPoints !== null && ans?.awardedPoints !== undefined && (
                         <div className="mt-1 font-bold">
                           Poin Diberikan: {ans.awardedPoints} / {q.points} pt
+                        </div>
+                      )}
+                      {ans?.feedback && (
+                        <div className="mt-1 italic text-slate-700 border-t border-dotted border-slate-300 pt-1">
+                          <strong>Catatan Evaluasi Guru / Pengawas:</strong> &ldquo;{ans.feedback}&rdquo;
                         </div>
                       )}
                     </div>
