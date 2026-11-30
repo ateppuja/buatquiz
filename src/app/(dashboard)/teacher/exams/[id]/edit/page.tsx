@@ -620,6 +620,7 @@ Jawaban: B`,
               passageId: q.passageId || null,
               points: parseFloat(q.points) || 1,
               options: q.options?.map((o: any, oIdx: number) => ({
+                id: o.id,
                 key: o.key || o.optionKey || String.fromCharCode(65 + oIdx),
                 text: o.text || o.optionText || "",
                 image: o.image || o.optionImage || null,

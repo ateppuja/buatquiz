@@ -7,7 +7,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const { id: attemptId } = params;
 
     // Optional client answers payload to guarantee all pending answers are persisted
-    let clientAnswers: Record<string, { selectedOptionId?: string | null; answerText?: string | null; revision?: number }> | null = null;
+    let clientAnswers: Record<string, { selectedOptionId?: string | null; selectedOptionIds?: string[]; answerText?: string | null; revision?: number }> | null = null;
     try {
       const body = await req.json();
       if (body?.answers && typeof body.answers === "object") {
@@ -22,6 +22,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       for (const [qId, ans] of Object.entries(clientAnswers)) {
         if (!ans) continue;
         const selId = ans.selectedOptionId || null;
+        const selIds = Array.isArray(ans.selectedOptionIds)
+          ? (ans.selectedOptionIds.length > 0 ? JSON.stringify(ans.selectedOptionIds) : null)
+          : undefined;
         const txt = ans.answerText !== undefined && ans.answerText !== null ? String(ans.answerText).trim() : null;
         const rev = Number(ans.revision) || 1;
 
@@ -29,6 +32,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
           where: { attemptId_questionId: { attemptId, questionId: qId } },
           update: {
             selectedOptionId: selId,
+            ...(selIds !== undefined ? { selectedOptionIds: selIds } : {}),
             answerText: txt && txt.length > 0 ? txt : null,
             revision: rev,
             savedAt: saveTimestamp,
@@ -37,6 +41,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
             attemptId,
             questionId: qId,
             selectedOptionId: selId,
+            selectedOptionIds: selIds ?? null,
             answerText: txt && txt.length > 0 ? txt : null,
             revision: rev,
             savedAt: saveTimestamp,

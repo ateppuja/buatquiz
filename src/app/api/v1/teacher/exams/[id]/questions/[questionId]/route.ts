@@ -33,18 +33,54 @@ export async function PATCH(
     });
 
     if (Array.isArray(options)) {
-      await prisma.questionOption.deleteMany({ where: { questionId } });
+      const existingOptions = await prisma.questionOption.findMany({
+        where: { questionId },
+        orderBy: { orderIndex: "asc" },
+      });
+      const existingById = new Map(existingOptions.map((o) => [o.id, o]));
+      const keptIds = new Set<string>();
+
       for (let i = 0; i < options.length; i++) {
         const opt = options[i];
-        await prisma.questionOption.create({
-          data: {
-            questionId: question.id,
-            optionKey: opt.key || String.fromCharCode(65 + i),
-            optionText: opt.text || "",
-            optionImage: opt.image || opt.optionImage || null,
-            isCorrect: Boolean(opt.isCorrect),
-            orderIndex: i,
-          },
+        const key = opt.key || opt.optionKey || String.fromCharCode(65 + i);
+        const text = opt.text ?? opt.optionText ?? "";
+        const image = opt.image !== undefined ? (opt.image || null) : (opt.optionImage || null);
+        const isCorrect = Boolean(opt.isCorrect);
+
+        if (opt.id && existingById.has(opt.id)) {
+          keptIds.add(opt.id);
+          await prisma.questionOption.update({
+            where: { id: opt.id },
+            data: {
+              optionKey: key,
+              optionText: text,
+              optionImage: image,
+              isCorrect,
+              orderIndex: i,
+            },
+          });
+        } else {
+          const created = await prisma.questionOption.create({
+            data: {
+              questionId: question.id,
+              optionKey: key,
+              optionText: text,
+              optionImage: image,
+              isCorrect,
+              orderIndex: i,
+            },
+          });
+          keptIds.add(created.id);
+        }
+      }
+
+      // Delete only options that were explicitly removed by the teacher
+      const removedIds = existingOptions
+        .filter((o) => !keptIds.has(o.id))
+        .map((o) => o.id);
+      if (removedIds.length > 0) {
+        await prisma.questionOption.deleteMany({
+          where: { id: { in: removedIds } },
         });
       }
     }
