@@ -54,6 +54,8 @@ export default function EditExamPage() {
   const [resultVisibility, setResultVisibility] = useState("MANUAL");
   const [examMode, setExamMode] = useState(false);
   const [cameraProctoring, setCameraProctoring] = useState(true);
+  const [shuffleOptions, setShuffleOptions] = useState(false);
+  const [shuffleQuestions, setShuffleQuestions] = useState(false);
   const [pointWeightMode, setPointWeightMode] = useState<"AUTO_100" | "CUSTOM">("AUTO_100");
   const [questions, setQuestions] = useState<any[]>([]);
   const [passages, setPassages] = useState<any[]>([]);
@@ -350,6 +352,8 @@ Jawaban: B`,
       setResultVisibility(ex.resultVisibility);
       setExamMode(Boolean(ex.examMode));
       setCameraProctoring(ex.cameraProctoring !== undefined ? Boolean(ex.cameraProctoring) : true);
+      setShuffleOptions(Boolean(ex.shuffleOptions));
+      setShuffleQuestions(Boolean(ex.shuffleQuestions));
 
       // Normalize questions & options structure for easy inline editing
       const normalizedQ = (ex.questions || []).map((q: any) => ({
@@ -598,6 +602,8 @@ Jawaban: B`,
           resultVisibility,
           examMode,
           cameraProctoring,
+          shuffleOptions,
+          shuffleQuestions,
         }),
       });
 
@@ -1089,6 +1095,40 @@ Jawaban: B`,
                 </span>
                 <span className="text-[11px] font-medium text-sky-800">
                   Kamera siswa otomatis menyala dan tampil di layar selama mengerjakan soal.
+                </span>
+              </div>
+            </label>
+
+            <label className="flex items-center gap-3 cursor-pointer p-3.5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50 transition-colors">
+              <input
+                type="checkbox"
+                checked={shuffleOptions}
+                onChange={(e) => setShuffleOptions(e.target.checked)}
+                className="h-4 w-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500"
+              />
+              <div>
+                <span className="text-xs font-black text-emerald-950 block">
+                  🔀 Acak Pilihan Jawaban (A, B, C, D)
+                </span>
+                <span className="text-[11px] font-medium text-emerald-800">
+                  Urutan opsi jawaban A, B, C, D diacak otomatis berbeda untuk setiap siswa.
+                </span>
+              </div>
+            </label>
+
+            <label className="flex items-center gap-3 cursor-pointer p-3.5 rounded-2xl border-2 border-violet-200 bg-violet-50/60 hover:bg-violet-50 transition-colors">
+              <input
+                type="checkbox"
+                checked={shuffleQuestions}
+                onChange={(e) => setShuffleQuestions(e.target.checked)}
+                className="h-4 w-4 rounded border-violet-400 text-violet-600 focus:ring-violet-500"
+              />
+              <div>
+                <span className="text-xs font-black text-violet-950 block">
+                  🎲 Acak Urutan Nomor Soal
+                </span>
+                <span className="text-[11px] font-medium text-violet-800">
+                  Urutan soal yang tampil pada setiap siswa diacak secara otomatis.
                 </span>
               </div>
             </label>
