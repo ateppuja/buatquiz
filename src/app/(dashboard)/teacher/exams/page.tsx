@@ -243,7 +243,7 @@ export default function TeacherExamsPage() {
         </div>
 
         <Link href="/teacher/exams/create">
-          <Button className="font-black gap-2 shadow-md bg-[#7AB82A] hover:bg-[#689f22] text-white rounded-xl h-11 px-5">
+          <Button className="font-black gap-2 shadow-md bg-orange-700 hover:bg-orange-800 text-white rounded-xl h-11 px-5">
             <PlusCircle className="h-4 w-4 stroke-[2.5]" />
             <span>Buat Ujian Baru</span>
           </Button>
@@ -454,7 +454,7 @@ export default function TeacherExamsPage() {
               </Button>
             )}
             <Link href="/teacher/exams/create">
-              <Button size="sm" className="bg-[#7AB82A] hover:bg-[#689f22] text-white text-xs font-bold">
+              <Button size="sm" className="bg-orange-700 hover:bg-orange-800 text-white text-xs font-bold">
                 + Buat Ujian Baru
               </Button>
             </Link>
